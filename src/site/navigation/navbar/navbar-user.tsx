@@ -21,15 +21,15 @@ export async function NavbarUser() {
 
     if (!customer) {
         return (
-            <Button render={<LoginButton isLoggedIn={false} />} variant="ghost" />
+            <Button render={<LoginButton isLoggedIn={false} compactOnMobile />} variant="ghost" className="size-9 p-0 sm:w-auto sm:px-2.5" />
         );
     }
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" />}>
+            <DropdownMenuTrigger render={<Button variant="ghost" className="size-9 p-0 sm:w-auto sm:max-w-40 sm:px-2.5" />}>
                 <User className="h-5 w-5"/>
-                {t('greeting', {name: customer.firstName})}
+                <span className="sr-only sm:not-sr-only sm:truncate">{t('greeting', {name: customer.firstName})}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
                 <DropdownMenuItem render={<Link href="/account/profile" />}>{t('profile')}</DropdownMenuItem>

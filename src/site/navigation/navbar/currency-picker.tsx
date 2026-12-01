@@ -36,9 +36,9 @@ export function CurrencyPicker({availableCurrencyCodes, activeCurrencyCode}: Cur
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('switchCurrency')} />}>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="size-9 gap-1.5 p-0 sm:h-8 sm:w-auto sm:px-2.5" aria-label={t('switchCurrency')} />}>
                 <Coins className="size-4" />
-                <span>{activeCurrencyCode}</span>
+                <span className="sr-only sm:not-sr-only">{activeCurrencyCode}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {availableCurrencyCodes.map((code) => (
