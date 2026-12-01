@@ -4,12 +4,14 @@ import {ComponentProps, useTransition} from "react";
 import {logoutAction} from '@/features/authentication/logout';
 import {useRouter} from '@/platform/i18n/navigation';
 import {useTranslations} from 'next-intl';
+import {User} from 'lucide-react';
 
 interface LoginButtonProps extends ComponentProps<'button'> {
     isLoggedIn: boolean;
+    compactOnMobile?: boolean;
 }
 
-export function LoginButton({isLoggedIn, ...props}: LoginButtonProps) {
+export function LoginButton({isLoggedIn, compactOnMobile = false, ...props}: LoginButtonProps) {
     const t = useTranslations('Navigation');
     const [isPending, startTransition] = useTransition();
     const router = useRouter();
@@ -25,7 +27,10 @@ export function LoginButton({isLoggedIn, ...props}: LoginButtonProps) {
                         router.push('/sign-in')
                     }
                 }}>
-            {isLoggedIn ? t('signOut') : t('signIn')}
+            {compactOnMobile && <User className="size-4 sm:hidden" />}
+            <span className={compactOnMobile ? 'sr-only sm:not-sr-only' : undefined}>
+                {isLoggedIn ? t('signOut') : t('signIn')}
+            </span>
         </button>
     )
 }

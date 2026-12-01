@@ -16,22 +16,22 @@ export function Navbar() {
     return (
         <header className="fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md bg-background/80">
             <div className="container mx-auto px-4">
-                <div className="flex items-center justify-between h-16">
-                    <div className="flex items-center gap-8">
+                <div className="flex items-center justify-between gap-2 h-16">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-8">
                         <Suspense>
                             <MobileNavWrapper />
                         </Suspense>
-                        <NavigationLink href="/" className="text-xl font-bold">
+                        <NavigationLink href="/" className="shrink-0 text-xl font-bold">
                             <Image src="/vendure.svg" alt="Vendure" width={40} height={27} className="h-6 w-auto dark:invert" />
                         </NavigationLink>
-                        <nav className="hidden md:flex items-center gap-6">
+                        <nav className="hidden xl:flex items-center gap-6">
                             <Suspense>
                                 <NavbarCollections/>
                             </Suspense>
                         </nav>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <div className="hidden lg:flex">
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-4">
+                        <div className="hidden xl:flex">
                             <Suspense fallback={<SearchInputSkeleton />}>
                                 <SearchInput/>
                             </Suspense>
