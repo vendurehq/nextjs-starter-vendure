@@ -18,19 +18,26 @@ let persistedQueriesSupported = true;
 
 async function errorCodeOf(response: Response): Promise<unknown> {
     try {
-        const {errors} = await response.clone().json();
+        const body = await response.clone().text();
+        // Skip parsing the body a second time when it cannot hold a persisted query error.
+        if (!body.includes('PERSISTED_QUERY_')) return undefined;
+        const {errors} = JSON.parse(body);
         return errors?.[0]?.extensions?.code;
     } catch {
         return undefined;
     }
 }
 
+// Queries for these belong to one visitor's session or order.
+const SESSION_QUERY_FIELDS =
+    /\b(orderByCode|activeOrder|activeCustomer|eligibleShippingMethods|eligiblePaymentMethods|nextOrderStates)\b/;
+
 /**
  * A request with an auth token is never served from a shared cache, and an order code belongs in a
  * request body rather than a URL.
  */
 function isCacheable(query: string, headers: HeadersInit | undefined): boolean {
-    return !new Headers(headers).has('authorization') && !/\borderByCode\b\s*\(/.test(query);
+    return !new Headers(headers).has('authorization') && !SESSION_QUERY_FIELDS.test(query);
 }
 
 export async function fetchQuery({url, query, variables, init}: GraphQLRequest): Promise<Response> {

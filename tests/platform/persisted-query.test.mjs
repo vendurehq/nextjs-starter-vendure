@@ -85,6 +85,7 @@ for (const [operation, method] of [['query', 'GET'], ['mutation', 'POST']]) {
 for (const [name, document, headers] of [
     ['a query with an auth token', query, {Authorization: 'Bearer token'}],
     ['an order lookup by code', 'query Order($code: String!) { orderByCode(code: $code) { id } }', {}],
+    ['a cart query', 'query ActiveOrder { activeOrder { id } }', {}],
 ]) {
     test(`sends ${name} as a plain POST`, async t => {
         const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(ok)));
