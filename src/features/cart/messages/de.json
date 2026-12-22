@@ -23,6 +23,6 @@
       "PRICE_ON_REQUEST": "Preis auf Anfrage",
       "OUT_OF_STOCK": "Nicht vorrätig"
     },
-    "removeUnpurchasableLines": "Einige Artikel in deinem Warenkorb können nicht gekauft werden. Entferne sie, um zur Kasse zu gehen."
+    "unpurchasableLinesNotice": "Einige Artikel in Ihrem Warenkorb waren bei der letzten Prüfung nicht verfügbar. Entfernen Sie sie, falls Sie nicht zur Kasse gehen können."
   }
 }

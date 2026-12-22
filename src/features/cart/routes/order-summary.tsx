@@ -62,14 +62,11 @@ export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) 
                 </div>
             </div>
 
-            {hasUnpurchasableLine ? (
-                <>
-                    <p role="alert" className="text-sm text-destructive mb-3">{t('removeUnpurchasableLines')}</p>
-                    <Button disabled className="w-full" size="lg">{t('proceedToCheckout')}</Button>
-                </>
-            ) : (
-                <Button render={<Link href="/checkout" />} nativeButton={false} className="w-full" size="lg">{t('proceedToCheckout')}</Button>
+            {/* The server checks the lines again at checkout, so a marked line does not block the button */}
+            {hasUnpurchasableLine && (
+                <p role="status" className="text-sm text-destructive mb-3">{t('unpurchasableLinesNotice')}</p>
             )}
+            <Button render={<Link href="/checkout" />} nativeButton={false} className="w-full" size="lg">{t('proceedToCheckout')}</Button>
 
             <div className="flex items-center justify-center gap-1.5 mt-3 text-xs text-muted-foreground">
                 <Lock className="h-3 w-3" />

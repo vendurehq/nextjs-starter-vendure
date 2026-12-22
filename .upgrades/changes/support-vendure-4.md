@@ -26,7 +26,7 @@ Run the storefront against a Vendure 4 server with one Store, one Market and one
 - The Store, Market and SalesChannel are looked up in `src/platform/vendure/scope.ts` only.
 - Every GraphQL operation is valid against `schemas/shop-api.graphql`.
 - `ProductVariant.purchasable` decides whether a variant can be added to the cart, and its `reason` is shown when it cannot. A variant without a price in the Market shows no price.
-- A cart line with a `notPurchasableReason` is marked, and blocks the checkout until it is removed.
+- A cart line with a `notPurchasableReason` is marked in the cart. The server checks the lines again at checkout, and the customer returns to the cart if a line still cannot be bought.
 - A price is formatted with the `currencyCode` returned by the same query.
 - A rejected coupon removal shows the server's message.
 
