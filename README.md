@@ -86,6 +86,12 @@ Open [http://localhost:3001](http://localhost:3001) with your browser to see the
 
 The environment template also documents optional channel, metadata, authentication header, and cache revalidation settings.
 
+## HTTP caching of queries
+
+Shop API queries are sent as GET requests using [automatic persisted queries](https://www.apollographql.com/docs/apollo-server/performance/apq): the URL carries the variables and the SHA-256 of the document, so an HTTP cache in front of your Vendure server can store the response. If the server does not know the hash yet, the query is sent again as a POST with the full document. Mutations are always POST.
+
+A server with persisted queries disabled keeps working: the storefront switches to POST. A cache in front of your server must not share responses between requests whose `Authorization` or channel token headers differ.
+
 ## Architecture
 
 Every human-authored storefront file is yours to change. The source is organized to keep those changes local and make future upgrades easier to reconcile:

@@ -1,0 +1,25 @@
+---
+type: minor
+areas:
+  - platform.vendure
+---
+
+## Intent
+
+Make Shop API query responses cacheable over HTTP by sending queries as GET requests with automatic persisted queries.
+
+## Invariants
+
+- Queries send only the document hash over GET. A full document is only sent as POST.
+- Mutations are POST.
+- A server that has not seen a hash, has persisted queries disabled, or refuses the GET still answers the query.
+- Requests that carry an auth token use `cache: 'no-store'`.
+
+## Integration guidance
+
+Adopt `src/platform/vendure/persisted-query.ts` and route queries in `src/platform/vendure/api.ts` through it. Keep your own headers: they are passed to both the GET and the POST. Proxies in front of your Vendure server must allow GET on the Shop API and the `apollo-require-preflight` header, and a cache there must not share responses between different `Authorization` or channel token headers.
+
+## Verification
+
+- Load a catalog page and confirm the server receives GET requests with a persisted query hash, followed by a POST only the first time.
+- Add an item to the cart, sign in and sign out, and confirm the cart and account pages show current data.
