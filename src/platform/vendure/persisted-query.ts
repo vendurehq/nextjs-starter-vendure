@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {type DocumentNode, Kind, OperationTypeNode, print} from 'graphql';
 
 /**
  * Sends queries as GET requests carrying only the SHA-256 of the document (automatic persisted
@@ -59,4 +60,26 @@ export async function fetchQuery({url, query, variables, init}: GraphQLRequest):
         return post({query, variables});
     }
     return response;
+}
+
+interface Operation {
+    url: URL;
+    document: DocumentNode;
+    variables: Record<string, unknown>;
+    authenticated: boolean;
+    init: RequestInit;
+}
+
+/** Sends a query as a persisted query and a mutation as a POST. */
+export async function sendOperation({url, document, variables, authenticated, init}: Operation): Promise<Response> {
+    // A response for a signed-in or active-order session must not be reused from a cache.
+    const requestInit: RequestInit = authenticated ? {...init, cache: 'no-store'} : init;
+    const request = {query: print(document), variables};
+    const isQuery = document.definitions.some(
+        definition => definition.kind === Kind.OPERATION_DEFINITION && definition.operation === OperationTypeNode.QUERY,
+    );
+
+    return isQuery
+        ? fetchQuery({url, ...request, init: requestInit})
+        : fetch(url.toString(), {...requestInit, method: 'POST', body: JSON.stringify(request)});
 }

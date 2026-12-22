@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {fetchQuery} from '../../src/platform/vendure/persisted-query.ts';
+import {parse} from 'graphql';
+import {fetchQuery, sendOperation} from '../../src/platform/vendure/persisted-query.ts';
 
 const query = 'query Products { products { totalItems } }';
 const hash = createHash('sha256').update(query).digest('hex');
@@ -64,6 +65,24 @@ test('does not retry a rate-limited or failing server', async t => {
         t.mock.restoreAll();
     }
 });
+
+for (const [operation, method] of [['query', 'GET'], ['mutation', 'POST']]) {
+    test(`sends an authenticated ${operation} as an uncached ${method}`, async t => {
+        const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(ok)));
+
+        await sendOperation({
+            url: new URL('https://shop.example/shop-api'),
+            document: parse(`${operation} Probe { probe }`),
+            variables: {},
+            authenticated: true,
+            init: {},
+        });
+
+        const [, init] = fetch.mock.calls[0].arguments;
+        assert.equal(init.method, method);
+        assert.equal(init.cache, 'no-store');
+    });
+}
 
 // Last: the unsupported state lasts for the life of the module.
 test('stops using GET once persisted queries are unsupported', async t => {

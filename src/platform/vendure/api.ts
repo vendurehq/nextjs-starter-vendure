@@ -1,7 +1,6 @@
 import type {TadaDocumentNode} from 'gql.tada';
-import {Kind, OperationTypeNode, print} from 'graphql';
 import {getAuthToken} from './auth-token';
-import {fetchQuery} from './persisted-query';
+import {sendOperation} from './persisted-query';
 
 const VENDURE_API_URL = process.env.VENDURE_SHOP_API_URL || process.env.NEXT_PUBLIC_VENDURE_SHOP_API_URL;
 const VENDURE_CHANNEL_TOKEN = process.env.VENDURE_CHANNEL_TOKEN || process.env.NEXT_PUBLIC_VENDURE_CHANNEL_TOKEN || '__default_channel__';
@@ -80,21 +79,13 @@ export async function query<TResult, TVariables>(
         url.searchParams.set('currencyCode', currencyCode);
     }
 
-    const isQuery = document.definitions.some(
-        definition => definition.kind === Kind.OPERATION_DEFINITION && definition.operation === OperationTypeNode.QUERY,
-    );
-    const init: RequestInit = {
-        ...fetchOptions,
-        headers,
-        // A response for a signed-in or active-order session must not be reused from a cache.
-        ...(authToken && {cache: 'no-store' as const}),
-        ...(tags && {next: {tags}}),
-    };
-    const request = {query: print(document), variables: (variables || {}) as Record<string, unknown>};
-
-    const response = isQuery
-        ? await fetchQuery({url, ...request, init})
-        : await fetch(url.toString(), {...init, method: 'POST', body: JSON.stringify(request)});
+    const response = await sendOperation({
+        url,
+        document,
+        variables: (variables || {}) as Record<string, unknown>,
+        authenticated: Boolean(authToken),
+        init: {...fetchOptions, headers, ...(tags && {next: {tags}})},
+    });
 
     if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);

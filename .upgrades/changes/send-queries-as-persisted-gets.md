@@ -18,7 +18,7 @@ Make Shop API query responses cacheable over HTTP by sending queries as GET requ
 
 ## Integration guidance
 
-Adopt `src/platform/vendure/persisted-query.ts` and route queries in `src/platform/vendure/api.ts` through it. Keep your own headers: they are passed to both the GET and the POST. Proxies in front of your Vendure server must allow GET on the Shop API and the `apollo-require-preflight` header, and a cache there must not cache requests that carry an `Authorization` header or a session cookie, and must keep channel tokens apart.
+Adopt `src/platform/vendure/persisted-query.ts` and route queries in `src/platform/vendure/api.ts` through it. Keep your own headers: they are passed to both the GET and the POST. Proxies in front of your Vendure server must allow GET on the Shop API and the `apollo-require-preflight` header, and a cache there must not cache requests that carry an `Authorization` header or a session cookie, and must keep channel tokens apart. It must also not store a response that sets a cookie or returns an auth token header. If you use the `/api/revalidate` webhook, purge that HTTP cache before calling it, or keep its TTL short: otherwise the storefront can re-fetch and keep the old response.
 
 ## Verification
 
