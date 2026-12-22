@@ -1,0 +1,13 @@
+{
+  "name": "storefront-test-server",
+  "private": true,
+  "description": "In-memory Vendure 4 server with a few products, for CI and local checks of the storefront",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@vendure/core": "4.0.0-major-202612220220",
+    "sql.js": "^1.13.0"
+  }
+}
