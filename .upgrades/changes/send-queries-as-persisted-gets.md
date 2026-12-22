@@ -2,6 +2,7 @@
 type: minor
 areas:
   - platform.vendure
+  - tooling
 ---
 
 ## Intent
