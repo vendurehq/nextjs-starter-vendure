@@ -1,4 +1,5 @@
 import {getRouteLocale} from '@/platform/i18n/server';
+import {getMarketCode} from '@/platform/vendure/market';
 import {cacheLife, cacheTag} from 'next/cache';
 import {getTopCollections} from '@/features/collections/data';
 import {
@@ -9,13 +10,17 @@ import {
 import {NavbarLink} from '@/site/navigation/navbar/navbar-link';
 
 export async function NavbarCollections() {
+    return <CachedNavbarCollections marketCode={await getMarketCode()} />;
+}
+
+async function CachedNavbarCollections({marketCode}: {marketCode: string | undefined}) {
     "use cache";
     cacheLife('days');
 
     const locale = await getRouteLocale();
     cacheTag(`navbar-collections-${locale}`);
 
-    const collections = await getTopCollections(locale);
+    const collections = await getTopCollections(locale, marketCode);
 
     return (
         <NavigationMenu>

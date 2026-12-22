@@ -7,9 +7,10 @@ import {GetCustomerAddressesQuery} from '@/features/account/graphql';
 import {redirect} from '@/platform/i18n/navigation';
 import CheckoutFlow from './checkout-flow';
 import {CheckoutProvider} from './checkout-provider';
+import {getMarketCode} from '@/platform/vendure/market';
 import {noIndexRobots} from '@/config/metadata';
 import {getActiveCustomer} from '@/features/account/customer';
-import {getAvailableCountriesCached} from '@/features/checkout/countries';
+import {getMarketCountriesCached} from '@/features/checkout/countries';
 
 export async function generateMetadata(): Promise<Metadata> {
     const locale = await getRouteLocale();
@@ -32,7 +33,7 @@ export default async function CheckoutPage() {
             isGuest
                 ? Promise.resolve({ data: { activeCustomer: null } })
                 : query(GetCustomerAddressesQuery, {}, {useAuthToken: true}),
-            getAvailableCountriesCached(locale),
+            getMarketCountriesCached(locale, await getMarketCode()),
             query(GetEligibleShippingMethodsQuery, {}, {useAuthToken: true}),
             query(GetEligiblePaymentMethodsQuery, {}, {useAuthToken: true}),
         ]);

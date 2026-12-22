@@ -5,6 +5,7 @@ import {getRouteLocale} from "@/platform/i18n/server";
 import {cacheLife, cacheTag} from "next/cache";
 import {query} from "@/platform/vendure/api";
 import {GetActiveOrderQuery} from '@/features/cart/graphql';
+import {CartMarketNotice} from '@/features/markets/cart-market-notice';
 
 export async function Cart() {
     "use cache: private"
@@ -24,13 +25,16 @@ export async function Cart() {
     }
 
     return (
-        <div className="grid lg:grid-cols-3 gap-8">
-            <CartItems activeOrder={activeOrder}/>
+        <>
+            <CartMarketNotice cartCurrencyCode={activeOrder.currencyCode}/>
+            <div className="grid lg:grid-cols-3 gap-8">
+                <CartItems activeOrder={activeOrder}/>
 
-            <div className="lg:col-span-1">
-                <OrderSummary activeOrder={activeOrder}/>
-                <PromotionCode activeOrder={activeOrder}/>
+                <div className="lg:col-span-1">
+                    <OrderSummary activeOrder={activeOrder}/>
+                    <PromotionCode activeOrder={activeOrder}/>
+                </div>
             </div>
-        </div>
+        </>
     )
 }

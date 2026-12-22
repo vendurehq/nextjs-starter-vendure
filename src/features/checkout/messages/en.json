@@ -80,6 +80,7 @@
     "toBeCalculated": "To be calculated",
     "total": "Total",
     "item": "item",
-    "items": "items"
+    "items": "items",
+    "countryNotInMarket": "We cannot ship this cart to that country. Choose another address. To ship to that country, change your region."
   }
 }

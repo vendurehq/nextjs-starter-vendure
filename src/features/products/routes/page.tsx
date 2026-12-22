@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Link } from '@/platform/i18n/navigation';
 import { query } from '@/platform/vendure/api';
+import {getMarketCode} from '@/platform/vendure/market';
 import {GetProductDetailQuery} from '@/features/products/graphql';
 import { ProductImageCarousel } from '@/features/products/components/product-image-carousel';
 import { ProductInfo } from '@/features/products/components/product-info';
@@ -34,7 +35,7 @@ import {getTranslations} from 'next-intl/server';
 import {toOgLocale} from '@/platform/i18n/locale-utils';
 import {getRouteLocale} from '@/platform/i18n/server';
 
-async function getProductData(slug: string) {
+async function getProductData(slug: string, marketCode: string | undefined) {
     'use cache';
     cacheLife('hours');
 
@@ -42,7 +43,7 @@ async function getProductData(slug: string) {
     cacheTag(`product-${slug}-${locale}`);
     cacheTag('products');
 
-    return await query(GetProductDetailQuery, {slug}, {languageCode: locale});
+    return await query(GetProductDetailQuery, {slug}, {languageCode: locale, marketCode});
 }
 
 export async function generateMetadata({
@@ -50,7 +51,7 @@ export async function generateMetadata({
 }: PageProps<'/[locale]/product/[slug]'>): Promise<Metadata> {
     const { slug } = await params;
     const locale = await getRouteLocale();
-    const result = await getProductData(slug);
+    const result = await getProductData(slug, await getMarketCode());
     const product = result.data.product;
 
     const t = await getTranslations({locale, namespace: 'Product'});
@@ -102,7 +103,7 @@ export default async function ProductDetailPage({
     const locale = await getRouteLocale();
     const t = await getTranslations({locale, namespace: 'Product'});
 
-    const result = await getProductData(slug);
+    const result = await getProductData(slug, await getMarketCode());
 
     const product = result.data.product;
 

@@ -23,9 +23,11 @@ interface Collection {
 
 interface MobileNavProps {
     collections: Collection[];
+    /** Rendered where the header has no room for it. */
+    marketPicker: React.ReactNode;
 }
 
-export function MobileNav({collections}: MobileNavProps) {
+export function MobileNav({collections, marketPicker}: MobileNavProps) {
     const t = useTranslations('Navigation');
     const [open, setOpen] = useState(false);
     const [searchValue, setSearchValue] = useState('');
@@ -65,6 +67,8 @@ export function MobileNav({collections}: MobileNavProps) {
                             onChange={(e) => setSearchValue(e.target.value)}
                         />
                     </form>
+
+                    {marketPicker}
 
                     {/* Shop All */}
                     <div>

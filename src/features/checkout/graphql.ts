@@ -105,6 +105,23 @@ export const GetEligiblePaymentMethodsQuery = graphql(`
     }
 `);
 
+export const GetMarketCountriesQuery = graphql(`
+    query GetMarketCountries {
+        activeScope {
+            market {
+                countries {
+                    code
+                }
+            }
+        }
+        availableCountries {
+            id
+            code
+            name
+        }
+    }
+`);
+
 export const GetAvailableCountriesQuery = graphql(`
     query GetAvailableCountries {
         availableCountries {

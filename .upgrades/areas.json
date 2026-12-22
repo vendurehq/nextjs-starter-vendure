@@ -5,6 +5,7 @@
   "checkout",
   "collections",
   "currency",
+  "markets",
   "orders",
   "pricing",
   "products",

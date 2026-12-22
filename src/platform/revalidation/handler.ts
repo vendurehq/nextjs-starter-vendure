@@ -8,6 +8,7 @@ const TAG_RULES: ReadonlyArray<string | RegExp> = [
     'collections',
     'countries',
     'featured',
+    'markets',
     /^collection-meta-.+$/,
     /^footer$/,
     /^navbar-collections$/,
@@ -16,6 +17,9 @@ const TAG_RULES: ReadonlyArray<string | RegExp> = [
     /^collection-.+$/,
     /^related-products-.+$/,
 ];
+
+// Tags of data which is the same in every locale
+const GLOBAL_TAGS = ['markets'];
 
 const MAX_TAGS_PER_REQUEST = 100;
 
@@ -74,8 +78,10 @@ export async function POST(request: NextRequest) {
                 continue;
             }
 
-            // Cache tags are stored once per locale
-            const expanded = routing.locales.map(locale => `${tag}-${locale}`);
+            // Other cache tags are stored once per locale, and cover every Market
+            const expanded = GLOBAL_TAGS.includes(tag)
+                ? [tag]
+                : routing.locales.map(locale => `${tag}-${locale}`);
 
             for (const fullTag of expanded) {
                 try {

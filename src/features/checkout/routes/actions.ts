@@ -1,11 +1,12 @@
 'use server';
 
 import {mutate} from '@/platform/vendure/api';
+import {VendureError} from '@/platform/vendure/request';
 import {SetOrderShippingAddressMutation, SetOrderBillingAddressMutation, SetOrderShippingMethodMutation, AddPaymentToOrderMutation, TransitionOrderToStateMutation, SetCustomerForOrderMutation} from '@/features/checkout/graphql';
 import {CreateCustomerAddressMutation} from '@/features/account/graphql';
 import {revalidatePath, updateTag} from 'next/cache';
 import {redirect} from '@/platform/i18n/navigation';
-import {getLocale} from 'next-intl/server';
+import {getLocale, getTranslations} from 'next-intl/server';
 
 interface AddressInput {
     fullName: string;
@@ -22,12 +23,20 @@ interface AddressInput {
 export async function setShippingAddress(
     shippingAddress: AddressInput,
     useSameForBilling: boolean
-) {
+): Promise<{error?: string}> {
     const shippingResult = await mutate(
         SetOrderShippingAddressMutation,
         {input: shippingAddress},
         {useAuthToken: true}
-    );
+    ).catch(error => {
+        if (error instanceof VendureError && error.code === 'core.shipping-country-not-in-market') return null;
+        throw error;
+    });
+
+    if (!shippingResult) {
+        const t = await getTranslations('Checkout');
+        return {error: t('countryNotInMarket')};
+    }
 
     if (shippingResult.data.setOrderShippingAddress.__typename !== 'Order') {
         throw new Error('Failed to set shipping address');
@@ -43,6 +52,7 @@ export async function setShippingAddress(
 
     const locale = await getLocale();
     revalidatePath(`/${locale}/checkout`);
+    return {};
 }
 
 export async function setShippingMethod(shippingMethodId: string) {

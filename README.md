@@ -62,7 +62,7 @@
 **Internationalization**
 
 - Multi-language support via next-intl (English & German out of the box)
-- Prices in the currency of the Vendure Market
+- Prices, cart and checkout countries of the Vendure Market, with a picker for several Markets
 - Locale-aware price formatting
 
 **Built to Customize and Upgrade**
@@ -85,6 +85,14 @@ npm run dev
 Open [http://localhost:3001](http://localhost:3001) with your browser to see the result.
 
 The environment template also documents optional SalesChannel, metadata, authentication header, and cache revalidation settings.
+
+## Markets
+
+A customer can choose between the Markets of your server. The picker appears when the SalesChannel of the storefront has at least two **allowed Markets**: set them on the SalesChannel in the Vendure Dashboard, even if it allows every Market. Without them the Shop API does not list the Markets, and the storefront uses the default one.
+
+The Shop API gives a Market no name. The storefront uses the name of its country, or its code if it has several countries. To use your own names, change `src/features/markets/market-name.ts`.
+
+After you change the Markets, send the cache tag `markets` to `/api/revalidate`, or the storefront may use the old list for up to a day. Send `countries` after you change the countries of a Market.
 
 ## GraphQL Schema
 

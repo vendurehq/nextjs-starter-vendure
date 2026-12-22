@@ -2,6 +2,7 @@ import { ProductCarousel } from "@/features/products/components/product-carousel
 import { getRouteLocale } from "@/platform/i18n/server";
 import { cacheLife, cacheTag } from "next/cache";
 import { query } from "@/platform/vendure/api";
+import {getMarketCode} from '@/platform/vendure/market';
 import {GetCollectionProductsQuery} from '@/features/collections/graphql';
 import { readFragment } from "@/platform/vendure/graphql";
 import {ProductCardFragment} from '@/features/products/graphql';
@@ -12,7 +13,11 @@ interface RelatedProductsProps {
     currentProductId: string;
 }
 
-async function getRelatedProducts(collectionSlug: string, currentProductId: string) {
+async function getRelatedProducts(
+    collectionSlug: string,
+    currentProductId: string,
+    marketCode: string | undefined,
+) {
     'use cache'
     cacheLife('hours')
 
@@ -28,7 +33,7 @@ async function getRelatedProducts(collectionSlug: string, currentProductId: stri
             skip: 0,
             groupByProduct: true
         }
-    }, {languageCode: locale});
+    }, {languageCode: locale, marketCode});
 
     // Filter out the current product and limit to 12
     return result.data.search.items
@@ -42,7 +47,7 @@ async function getRelatedProducts(collectionSlug: string, currentProductId: stri
 export async function RelatedProducts({ collectionSlug, currentProductId }: RelatedProductsProps) {
     const locale = await getRouteLocale();
     const t = await getTranslations({locale, namespace: 'Product'});
-    const products = await getRelatedProducts(collectionSlug, currentProductId);
+    const products = await getRelatedProducts(collectionSlug, currentProductId, await getMarketCode());
 
     if (products.length === 0) {
         return null;

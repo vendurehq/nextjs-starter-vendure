@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Link } from '@/platform/i18n/navigation';
 import { query } from '@/platform/vendure/api';
+import {getMarketCode} from '@/platform/vendure/market';
 import {SearchProductsQuery} from '@/features/search/graphql';
 import {GetCollectionProductsQuery} from '@/features/collections/graphql';
 import {ProductGrid} from '@/features/products/product-grid';
@@ -28,7 +29,11 @@ import {toOgLocale} from '@/platform/i18n/locale-utils';
 import {getRouteLocale} from '@/platform/i18n/server';
 import {getTranslations} from 'next-intl/server';
 
-async function getCollectionProducts(slug: string, searchParams: { [key: string]: string | string[] | undefined }) {
+async function getCollectionProducts(
+    slug: string,
+    searchParams: { [key: string]: string | string[] | undefined },
+    marketCode: string | undefined,
+) {
     'use cache';
     cacheLife('hours');
 
@@ -41,10 +46,10 @@ async function getCollectionProducts(slug: string, searchParams: { [key: string]
             searchParams,
             collectionSlug: slug
         })
-    }, {languageCode: locale});
+    }, {languageCode: locale, marketCode});
 }
 
-async function getCollectionMetadata(slug: string) {
+async function getCollectionMetadata(slug: string, marketCode: string | undefined) {
     'use cache';
     cacheLife('hours');
 
@@ -54,7 +59,7 @@ async function getCollectionMetadata(slug: string) {
     return query(GetCollectionProductsQuery, {
         slug,
         input: { take: 0, collectionSlug: slug, groupByProduct: true },
-    }, {languageCode: locale});
+    }, {languageCode: locale, marketCode});
 }
 
 export async function generateMetadata({
@@ -62,7 +67,7 @@ export async function generateMetadata({
 }: PageProps<'/[locale]/collection/[slug]'>): Promise<Metadata> {
     const { slug } = await params;
     const locale = await getRouteLocale();
-    const result = await getCollectionMetadata(slug);
+    const result = await getCollectionMetadata(slug, await getMarketCode());
     const collection = result.data.collection;
 
     const t = await getTranslations({locale, namespace: 'Collection'});
@@ -114,8 +119,10 @@ export default async function CollectionPage({params, searchParams}: PageProps<'
     const t = await getTranslations({locale, namespace: 'Collection'});
     const page = getCurrentPage(searchParamsResolved);
 
-    const productDataPromise = getCollectionProducts(slug, searchParamsResolved);
-    const collectionResult = await getCollectionMetadata(slug);
+    const marketCode = await getMarketCode();
+
+    const productDataPromise = getCollectionProducts(slug, searchParamsResolved, marketCode);
+    const collectionResult = await getCollectionMetadata(slug, marketCode);
     const collectionName = collectionResult.data.collection?.name ?? slug;
 
     return (
