@@ -56,6 +56,15 @@ test('falls back to POST when the GET is refused', async t => {
     assert.deepEqual(result, ok);
 });
 
+test('does not retry a rate-limited or failing server', async t => {
+    for (const status of [429, 503]) {
+        const {requests} = await run(t, [{}, status]);
+
+        assert.deepEqual(requests.map(r => r.method), ['GET']);
+        t.mock.restoreAll();
+    }
+});
+
 // Last: the unsupported state lasts for the life of the module.
 test('stops using GET once persisted queries are unsupported', async t => {
     const first = await run(t, [failure('PERSISTED_QUERY_NOT_SUPPORTED')], [ok]);

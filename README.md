@@ -90,7 +90,7 @@ The environment template also documents optional channel, metadata, authenticati
 
 Shop API queries are sent as GET requests using [automatic persisted queries](https://www.apollographql.com/docs/apollo-server/performance/apq): the URL carries the variables and the SHA-256 of the document, so an HTTP cache in front of your Vendure server can store the response. If the server does not know the hash yet, the query is sent again as a POST with the full document. Mutations are always POST.
 
-A server with persisted queries disabled keeps working: the storefront switches to POST. A cache in front of your server must not share responses between requests whose `Authorization` or channel token headers differ.
+A server with persisted queries disabled keeps working: the storefront switches to POST. A cache in front of your server must not cache requests that carry an `Authorization` header or a session cookie (a later mutation would leave them stale), and must keep channel tokens apart.
 
 ## Architecture
 
