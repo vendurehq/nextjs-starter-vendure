@@ -2,35 +2,45 @@
 
 import {mutate} from '@/platform/vendure/api';
 import {RemoveFromCartMutation, AdjustCartItemMutation, ApplyPromotionCodeMutation, RemovePromotionCodeMutation} from '@/features/cart/graphql';
-import {getActiveCurrencyCode} from '@/features/currency/currency-server';
 import {updateTag} from 'next/cache';
 
 export async function removeFromCart(lineId: string) {
-    const currencyCode = await getActiveCurrencyCode();
-    await mutate(RemoveFromCartMutation, {lineId}, {useAuthToken: true, currencyCode});
+    await mutate(RemoveFromCartMutation, {lineId}, {useAuthToken: true});
     updateTag('cart');
 }
 
-export async function adjustQuantity(lineId: string, quantity: number) {
-    const currencyCode = await getActiveCurrencyCode();
-    await mutate(AdjustCartItemMutation, {lineId, quantity}, {useAuthToken: true, currencyCode});
+export async function adjustQuantity(
+    lineId: string,
+    _previousState: {error?: string},
+    formData: FormData,
+): Promise<{error?: string}> {
+    const quantity = Number(formData.get('quantity'));
+    if (!Number.isInteger(quantity) || quantity < 1) return {};
+
+    const {data} = await mutate(AdjustCartItemMutation, {lineId, quantity}, {useAuthToken: true});
     updateTag('cart');
+    return data.adjustOrderLine.__typename === 'Order' ? {} : {error: data.adjustOrderLine.message};
 }
 
 export async function applyPromotionCode(formData: FormData) {
     const code = formData.get('code') as string;
     if (!code) return;
 
-    const currencyCode = await getActiveCurrencyCode();
-    await mutate(ApplyPromotionCodeMutation, {couponCode: code}, {useAuthToken: true, currencyCode});
+    await mutate(ApplyPromotionCodeMutation, {couponCode: code}, {useAuthToken: true});
     updateTag('cart');
 }
 
-export async function removePromotionCode(formData: FormData) {
+export async function removePromotionCode(
+    _previousState: {error?: string},
+    formData: FormData,
+): Promise<{error?: string}> {
     const code = formData.get('code') as string;
-    if (!code) return;
+    if (!code) return {};
 
-    const currencyCode = await getActiveCurrencyCode();
-    await mutate(RemovePromotionCodeMutation, {couponCode: code}, {useAuthToken: true, currencyCode});
+    const {data} = await mutate(RemovePromotionCodeMutation, {couponCode: code}, {useAuthToken: true});
+    if (data.removeCouponCode.__typename !== 'Order') {
+        return {error: data.removeCouponCode.message};
+    }
     updateTag('cart');
+    return {};
 }

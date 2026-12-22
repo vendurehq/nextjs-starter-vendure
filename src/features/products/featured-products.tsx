@@ -1,7 +1,6 @@
 import {ProductCarousel} from "@/features/products/components/product-carousel";
 import {getRouteLocale} from "@/platform/i18n/server";
 import {cacheLife, cacheTag} from "next/cache";
-import {getActiveCurrencyCode} from '@/features/currency/currency-server';
 import {query} from "@/platform/vendure/api";
 import {GetCollectionProductsQuery} from '@/features/collections/graphql';
 import { Link } from '@/platform/i18n/navigation';
@@ -21,12 +20,12 @@ function getAssetOrigin(preview?: string) {
     }
 }
 
-async function getFeaturedCollectionProducts(currencyCode: string) {
+async function getFeaturedCollectionProducts() {
     'use cache'
     cacheLife('days')
 
     const locale = await getRouteLocale();
-    cacheTag(`featured-${locale}-${currencyCode}`);
+    cacheTag(`featured-${locale}`);
     cacheTag('products');
 
     // Fetch featured products from a specific collection
@@ -39,7 +38,7 @@ async function getFeaturedCollectionProducts(currencyCode: string) {
             skip: 0,
             groupByProduct: true
         }
-    }, {languageCode: locale, currencyCode});
+    }, {languageCode: locale});
 
     return result.data.search.items;
 }
@@ -47,9 +46,8 @@ async function getFeaturedCollectionProducts(currencyCode: string) {
 
 export async function FeaturedProducts() {
     const locale = await getRouteLocale();
-    const currencyCode = await getActiveCurrencyCode();
     const t = await getTranslations({locale, namespace: 'Product'});
-    const products = await getFeaturedCollectionProducts(currencyCode);
+    const products = await getFeaturedCollectionProducts();
     const firstProduct = products[0]
         ? readFragment(ProductCardFragment, products[0])
         : undefined;

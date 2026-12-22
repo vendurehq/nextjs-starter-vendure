@@ -48,7 +48,7 @@ export async function setShippingAddress(
 export async function setShippingMethod(shippingMethodId: string) {
     const result = await mutate(
         SetOrderShippingMethodMutation,
-        {shippingMethodId: [shippingMethodId]},
+        {shippingMethods: [{shippingMethodId}]},
         {useAuthToken: true}
     );
 
@@ -83,8 +83,14 @@ export async function transitionToArrangingPayment() {
         {useAuthToken: true}
     );
 
-    if (result.data.transitionOrderToState?.__typename === 'OrderStateTransitionError') {
+    if (result.data.transitionOrderToState && result.data.transitionOrderToState.__typename !== 'Order') {
         const errorResult = result.data.transitionOrderToState;
+        if (errorResult.__typename === 'OrderLinesNotPurchasableError') {
+            // The cart shows which lines cannot be bought, and why
+            updateTag('cart');
+            updateTag('active-order');
+            redirect({href: '/cart', locale: await getLocale()});
+        }
         throw new Error(
             `Failed to transition order state: ${errorResult.errorCode} - ${errorResult.message}`
         );

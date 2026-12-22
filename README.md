@@ -62,7 +62,7 @@
 **Internationalization**
 
 - Multi-language support via next-intl (English & German out of the box)
-- Multi-currency support with persistent currency selection
+- Prices in the currency of the Vendure Market
 - Locale-aware price formatting
 
 **Built to Customize and Upgrade**
@@ -74,7 +74,7 @@
 
 ## Getting Started
 
-You need a running Vendure server with its Shop API available. Copy the example environment, point `VENDURE_SHOP_API_URL` at that API, install dependencies, and start the storefront:
+You need a running Vendure 4 server with its Shop API available. This version of the starter does not work with Vendure 3. Copy the example environment, point `VENDURE_SHOP_API_URL` at that API, install dependencies, and start the storefront:
 
 ```bash
 cp .env.example .env.local
@@ -84,7 +84,16 @@ npm run dev
 
 Open [http://localhost:3001](http://localhost:3001) with your browser to see the result.
 
-The environment template also documents optional channel, metadata, authentication header, and cache revalidation settings.
+The environment template also documents optional SalesChannel, metadata, authentication header, and cache revalidation settings.
+
+## GraphQL Schema
+
+GraphQL types come from the Vendure 4 Shop API schema in `schemas/shop-api.graphql`, and `npm test` validates every operation against it. If your server adds custom fields or API extensions, replace that file with your server's schema, then regenerate the types:
+
+```bash
+npx gql-tada generate-schema http://localhost:3000/shop-api --output ./schemas/shop-api.graphql
+npx gql-tada generate-output
+```
 
 ## Architecture
 

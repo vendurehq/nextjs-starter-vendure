@@ -2,7 +2,8 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
 import {Tag} from 'lucide-react';
-import {applyPromotionCode, removePromotionCode} from './actions';
+import {applyPromotionCode} from './actions';
+import {RemovePromotionCodeForm} from './remove-promotion-code-form';
 import {getTranslations} from 'next-intl/server';
 
 type ActiveOrder = {
@@ -33,17 +34,7 @@ export async function PromotionCode({activeOrder}: { activeOrder: ActiveOrder })
                                     <Tag className="h-4 w-4 text-green-600"/>
                                     <span className="font-medium text-sm">{code}</span>
                                 </div>
-                                <form action={removePromotionCode}>
-                                    <input type="hidden" name="code" value={code}/>
-                                    <Button
-                                        type="submit"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                    >
-                                        {t('remove')}
-                                    </Button>
-                                </form>
+                                <RemovePromotionCodeForm code={code}/>
                             </div>
                         ))}
                     </div>

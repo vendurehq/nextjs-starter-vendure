@@ -13,7 +13,6 @@
     "signOut": "Sign out",
     "greeting": "Hi, {name}",
     "shoppingCart": "Shopping Cart",
-    "switchLanguage": "Switch language",
-    "switchCurrency": "Switch currency"
+    "switchLanguage": "Switch language"
   }
 }

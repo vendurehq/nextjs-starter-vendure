@@ -23,7 +23,7 @@
       },
       {
         "name": "gql.tada/ts-plugin",
-        "schema": "https://readonlydemo.vendure.io/shop-api",
+        "schema": "./schemas/shop-api.graphql",
         "tadaOutputLocation": "./src/graphql-env.d.ts"
       }
     ],

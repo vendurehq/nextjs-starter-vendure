@@ -1,7 +1,6 @@
 import { ProductCarousel } from "@/features/products/components/product-carousel";
 import { getRouteLocale } from "@/platform/i18n/server";
 import { cacheLife, cacheTag } from "next/cache";
-import {getActiveCurrencyCode} from '@/features/currency/currency-server';
 import { query } from "@/platform/vendure/api";
 import {GetCollectionProductsQuery} from '@/features/collections/graphql';
 import { readFragment } from "@/platform/vendure/graphql";
@@ -13,12 +12,12 @@ interface RelatedProductsProps {
     currentProductId: string;
 }
 
-async function getRelatedProducts(collectionSlug: string, currentProductId: string, currencyCode: string) {
+async function getRelatedProducts(collectionSlug: string, currentProductId: string) {
     'use cache'
     cacheLife('hours')
 
     const locale = await getRouteLocale();
-    cacheTag(`related-products-${collectionSlug}-${locale}-${currencyCode}`);
+    cacheTag(`related-products-${collectionSlug}-${locale}`);
     cacheTag('products');
 
     const result = await query(GetCollectionProductsQuery, {
@@ -29,7 +28,7 @@ async function getRelatedProducts(collectionSlug: string, currentProductId: stri
             skip: 0,
             groupByProduct: true
         }
-    }, {languageCode: locale, currencyCode});
+    }, {languageCode: locale});
 
     // Filter out the current product and limit to 12
     return result.data.search.items
@@ -42,9 +41,8 @@ async function getRelatedProducts(collectionSlug: string, currentProductId: stri
 
 export async function RelatedProducts({ collectionSlug, currentProductId }: RelatedProductsProps) {
     const locale = await getRouteLocale();
-    const currencyCode = await getActiveCurrencyCode();
     const t = await getTranslations({locale, namespace: 'Product'});
-    const products = await getRelatedProducts(collectionSlug, currentProductId, currencyCode);
+    const products = await getRelatedProducts(collectionSlug, currentProductId);
 
     if (products.length === 0) {
         return null;

@@ -10,6 +10,7 @@ type ActiveOrder = {
     subTotalWithTax: number;
     shippingWithTax: number;
     totalWithTax: number;
+    lines: Array<{ notPurchasableReason?: string | null }>;
     discounts?: Array<{
         description: string;
         amountWithTax: number;
@@ -18,6 +19,7 @@ type ActiveOrder = {
 
 export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) {
     const t = await getTranslations('Cart');
+    const hasUnpurchasableLine = activeOrder.lines.some((line) => line.notPurchasableReason);
     return (
         <div className="border rounded-xl p-6 bg-card sticky top-24 shadow-sm">
             <h2 className="text-xl font-bold mb-4">{t('orderSummary')}</h2>
@@ -60,6 +62,10 @@ export async function OrderSummary({activeOrder}: { activeOrder: ActiveOrder }) 
                 </div>
             </div>
 
+            {/* The server checks the lines again at checkout, so a marked line does not block the button */}
+            {hasUnpurchasableLine && (
+                <p role="status" className="text-sm text-destructive mb-3">{t('unpurchasableLinesNotice')}</p>
+            )}
             <Button render={<Link href="/checkout" />} nativeButton={false} className="w-full" size="lg">{t('proceedToCheckout')}</Button>
 
             <div className="flex items-center justify-center gap-1.5 mt-3 text-xs text-muted-foreground">

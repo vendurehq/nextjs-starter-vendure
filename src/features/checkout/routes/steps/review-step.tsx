@@ -109,7 +109,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
           {order.shippingLines && order.shippingLines.length > 0 ? (
             <div className="text-sm space-y-3">
               <div>
-                <p className="font-medium">{order.shippingLines[0].shippingMethod.name}</p>
+                <p className="font-medium">{order.shippingLines[0].shippingMethod?.name}</p>
                 <p className="text-muted-foreground">
                   {order.shippingLines[0].priceWithTax === 0
                     ? t('free')

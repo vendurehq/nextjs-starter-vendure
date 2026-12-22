@@ -32,18 +32,17 @@ import {
 } from '@/config/metadata';
 import {getTranslations} from 'next-intl/server';
 import {toOgLocale} from '@/platform/i18n/locale-utils';
-import {getActiveCurrencyCode} from '@/features/currency/currency-server';
 import {getRouteLocale} from '@/platform/i18n/server';
 
-async function getProductData(slug: string, currencyCode: string) {
+async function getProductData(slug: string) {
     'use cache';
     cacheLife('hours');
 
     const locale = await getRouteLocale();
-    cacheTag(`product-${slug}-${locale}-${currencyCode}`);
+    cacheTag(`product-${slug}-${locale}`);
     cacheTag('products');
 
-    return await query(GetProductDetailQuery, {slug}, {languageCode: locale, currencyCode});
+    return await query(GetProductDetailQuery, {slug}, {languageCode: locale});
 }
 
 export async function generateMetadata({
@@ -51,8 +50,7 @@ export async function generateMetadata({
 }: PageProps<'/[locale]/product/[slug]'>): Promise<Metadata> {
     const { slug } = await params;
     const locale = await getRouteLocale();
-    const currencyCode = await getActiveCurrencyCode();
-    const result = await getProductData(slug, currencyCode);
+    const result = await getProductData(slug);
     const product = result.data.product;
 
     const t = await getTranslations({locale, namespace: 'Product'});
@@ -102,10 +100,9 @@ export default async function ProductDetailPage({
     const { slug } = await params;
     const searchParamsResolved = await searchParams;
     const locale = await getRouteLocale();
-    const currencyCode = await getActiveCurrencyCode();
     const t = await getTranslations({locale, namespace: 'Product'});
 
-    const result = await getProductData(slug, currencyCode);
+    const result = await getProductData(slug);
 
     const product = result.data.product;
 
@@ -154,7 +151,7 @@ export default async function ProductDetailPage({
 
                     {/* Right Column: Product Info */}
                     <div>
-                        <ProductInfo product={productForDisplay} searchParams={searchParamsResolved} currencyCode={currencyCode} />
+                        <ProductInfo product={productForDisplay} searchParams={searchParamsResolved} />
                     </div>
                 </div>
             </div>

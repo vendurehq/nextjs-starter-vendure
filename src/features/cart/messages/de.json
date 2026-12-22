@@ -17,6 +17,12 @@
     "remove": "Entfernen",
     "enterCode": "Code eingeben",
     "apply": "Einlösen",
-    "sku": "Art.-Nr.: {sku}"
+    "sku": "Art.-Nr.: {sku}",
+    "notPurchasable": {
+      "UNAVAILABLE": "Nicht mehr verfügbar",
+      "PRICE_ON_REQUEST": "Preis auf Anfrage",
+      "OUT_OF_STOCK": "Nicht vorrätig"
+    },
+    "unpurchasableLinesNotice": "Einige Artikel in Ihrem Warenkorb waren bei der letzten Prüfung nicht verfügbar. Entfernen Sie sie, falls Sie nicht zur Kasse gehen können."
   }
 }

@@ -1,32 +1,26 @@
 import {revalidateTag} from 'next/cache';
 import {NextRequest, NextResponse} from 'next/server';
 import {routing} from '@/platform/i18n/routing';
-import {getActiveChannel} from '@/platform/vendure/channel';
-
-type TagKind = 'locale-only' | 'currency-dependent';
 
 // Order matters: `collection-meta-` must precede `collection-` so the meta
 // pattern isn't shadowed by the broader collection pattern.
-const TAG_RULES: ReadonlyArray<{match: string | RegExp; kind: TagKind}> = [
-    {match: 'collections', kind: 'locale-only'},
-    {match: 'countries', kind: 'locale-only'},
-    {match: 'featured', kind: 'currency-dependent'},
-    {match: /^collection-meta-.+$/, kind: 'locale-only'},
-    {match: /^footer$/, kind: 'locale-only'},
-    {match: /^navbar-collections$/, kind: 'locale-only'},
-    {match: /^mobile-nav$/, kind: 'locale-only'},
-    {match: /^product-.+$/, kind: 'currency-dependent'},
-    {match: /^collection-.+$/, kind: 'currency-dependent'},
-    {match: /^related-products-.+$/, kind: 'currency-dependent'},
+const TAG_RULES: ReadonlyArray<string | RegExp> = [
+    'collections',
+    'countries',
+    'featured',
+    /^collection-meta-.+$/,
+    /^footer$/,
+    /^navbar-collections$/,
+    /^mobile-nav$/,
+    /^product-.+$/,
+    /^collection-.+$/,
+    /^related-products-.+$/,
 ];
 
 const MAX_TAGS_PER_REQUEST = 100;
 
-function classifyTag(tag: string): TagKind | null {
-    const rule = TAG_RULES.find(r =>
-        typeof r.match === 'string' ? r.match === tag : r.match.test(tag)
-    );
-    return rule?.kind ?? null;
+function isKnownTag(tag: string): boolean {
+    return TAG_RULES.some(match => typeof match === 'string' ? match === tag : match.test(tag));
 }
 
 export async function POST(request: NextRequest) {
@@ -67,7 +61,6 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        let currencies: string[] | undefined;
         const results: {tag: string; success: boolean; error?: string}[] = [];
 
         for (const tag of tags) {
@@ -76,26 +69,13 @@ export async function POST(request: NextRequest) {
                 continue;
             }
 
-            const kind = classifyTag(tag);
-
-            if (kind === null) {
+            if (!isKnownTag(tag)) {
                 results.push({tag, success: false, error: 'Unknown tag'});
                 continue;
             }
 
-            const expanded: string[] = [];
-            if (kind === 'locale-only') {
-                for (const locale of routing.locales) {
-                    expanded.push(`${tag}-${locale}`);
-                }
-            } else {
-                currencies ??= (await getActiveChannel()).availableCurrencyCodes as string[];
-                for (const locale of routing.locales) {
-                    for (const currency of currencies) {
-                        expanded.push(`${tag}-${locale}-${currency}`);
-                    }
-                }
-            }
+            // Cache tags are stored once per locale
+            const expanded = routing.locales.map(locale => `${tag}-${locale}`);
 
             for (const fullTag of expanded) {
                 try {

@@ -1,0 +1,5 @@
+name,slug,description,assets,facets,optionGroups,optionValues,sku,price,taxCategory,stockOnHand,trackInventory,variantAssets,variantFacets
+Laptop,laptop,A laptop in two sizes.,,category:Electronics,screen size,13 inch,L13,1299.00,standard,100,,,
+,,,,,,15 inch,L15,1399.00,standard,100,,,
+Headphones,headphones,Wireless headphones.,,category:Electronics,,,H1,99.00,standard,100,,,
+Desk Lamp,desk-lamp,A lamp for your desk.,,category:Home,,,D1,45.00,standard,100,,,

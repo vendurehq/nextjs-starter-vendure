@@ -20,6 +20,9 @@ export const ProductCardFragment = graphql(`
             }
         }
         currencyCode
+        purchasable {
+            reason
+        }
     }
 `);
 
@@ -40,7 +43,11 @@ export const GetProductDetailQuery = graphql(`
                 name
                 sku
                 priceWithTax
-                stockLevel
+                currencyCode
+                purchasable {
+                    isPurchasable
+                    reason
+                }
                 options {
                     id
                     code

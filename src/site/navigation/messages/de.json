@@ -13,7 +13,6 @@
     "signOut": "Abmelden",
     "greeting": "Hallo, {name}",
     "shoppingCart": "Warenkorb",
-    "switchLanguage": "Sprache wechseln",
-    "switchCurrency": "Währung wechseln"
+    "switchLanguage": "Sprache wechseln"
   }
 }

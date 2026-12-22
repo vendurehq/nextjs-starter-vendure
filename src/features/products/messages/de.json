@@ -1,7 +1,9 @@
 {
   "Product": {
     "inStock": "Auf Lager",
-    "outOfStock": "Nicht verfügbar",
+    "outOfStock": "Nicht vorrätig",
+    "unavailable": "Nicht verfügbar",
+    "priceOnRequest": "Preis auf Anfrage",
     "addToCart": "In den Warenkorb",
     "addedToCart": "Hinzugefügt",
     "adding": "Wird hinzugefügt...",

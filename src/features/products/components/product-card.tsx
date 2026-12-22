@@ -15,6 +15,9 @@ export function ProductCard({product: productProp, preload}: ProductCardProps) {
     const t = useTranslations('Product');
     const product = readFragment(ProductCardFragment, productProp);
 
+    // Null when the product has no price in the Market
+    const {priceWithTax: price, currencyCode} = product;
+
     return (
         <Link
             href={`/product/${product.slug}`}
@@ -42,17 +45,19 @@ export function ProductCard({product: productProp, preload}: ProductCardProps) {
                 </h3>
                 <Suspense fallback={<div className="h-8 w-36 rounded bg-muted"></div>}>
                     <p className="text-lg font-bold tracking-tight">
-                        {product.priceWithTax.__typename === 'PriceRange' ? (
-                            product.priceWithTax.min !== product.priceWithTax.max ? (
+                        {!price || !currencyCode ? (
+                            product.purchasable.reason === 'PRICE_ON_REQUEST' ? t('priceOnRequest') : null
+                        ) : price.__typename === 'PriceRange' ? (
+                            price.min !== price.max ? (
                                 <>
                                     <span className="text-xs font-normal text-muted-foreground mr-1">{t('from')}</span>
-                                    <Price value={product.priceWithTax.min} currencyCode={product.currencyCode}/>
+                                    <Price value={price.min} currencyCode={currencyCode}/>
                                 </>
                             ) : (
-                                <Price value={product.priceWithTax.min} currencyCode={product.currencyCode}/>
+                                <Price value={price.min} currencyCode={currencyCode}/>
                             )
-                        ) : product.priceWithTax.__typename === 'SinglePrice' ? (
-                            <Price value={product.priceWithTax.value} currencyCode={product.currencyCode}/>
+                        ) : price.__typename === 'SinglePrice' ? (
+                            <Price value={price.value} currencyCode={currencyCode}/>
                         ) : null}
                     </p>
                 </Suspense>

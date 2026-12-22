@@ -1,9 +1,10 @@
 import Image from 'next/image';
 import { Link } from '@/platform/i18n/navigation';
 import {Button} from '@/components/ui/button';
-import {Minus, Plus, X} from 'lucide-react';
+import {X} from 'lucide-react';
 import {Price} from '@/features/pricing/price';
-import {removeFromCart, adjustQuantity} from './actions';
+import {removeFromCart} from './actions';
+import {QuantityForm} from './quantity-form';
 import {getTranslations} from 'next-intl/server';
 
 type ActiveOrder = {
@@ -14,6 +15,7 @@ type ActiveOrder = {
         quantity: number;
         unitPriceWithTax: number;
         linePriceWithTax: number;
+        notPurchasableReason?: 'UNAVAILABLE' | 'PRICE_ON_REQUEST' | 'OUT_OF_STOCK' | null;
         productVariant: {
             id: string;
             name: string;
@@ -82,47 +84,17 @@ export async function CartItems({activeOrder}: { activeOrder: ActiveOrder | null
                         <p className="text-sm text-muted-foreground mt-1">
                             {t('sku', {sku: line.productVariant.sku})}
                         </p>
+                        {line.notPurchasableReason && (
+                            <p className="text-sm font-medium text-destructive mt-1">
+                                {t(`notPurchasable.${line.notPurchasableReason}`)}
+                            </p>
+                        )}
                         <p className="text-sm text-muted-foreground mt-2 sm:hidden">
                             <Price value={line.unitPriceWithTax} currencyCode={activeOrder.currencyCode}/> {t('each')}
                         </p>
 
                         <div className="flex items-center gap-3 mt-4">
-                            <div className="flex items-center gap-1 border rounded-full bg-muted/50">
-                                <form
-                                    action={async () => {
-                                        'use server';
-                                        await adjustQuantity(line.id, Math.max(1, line.quantity - 1));
-                                    }}
-                                >
-                                    <Button
-                                        type="submit"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-9 w-9 rounded-full transition-all duration-200 hover:bg-background"
-                                        disabled={line.quantity <= 1}
-                                    >
-                                        <Minus className="h-4 w-4"/>
-                                    </Button>
-                                </form>
-
-                                <span className="w-10 text-center font-semibold tabular-nums transition-all duration-200">{line.quantity}</span>
-
-                                <form
-                                    action={async () => {
-                                        'use server';
-                                        await adjustQuantity(line.id, line.quantity + 1);
-                                    }}
-                                >
-                                    <Button
-                                        type="submit"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-9 w-9 rounded-full transition-all duration-200 hover:bg-background"
-                                    >
-                                        <Plus className="h-4 w-4"/>
-                                    </Button>
-                                </form>
-                            </div>
+                            <QuantityForm lineId={line.id} quantity={line.quantity}/>
 
                             <form
                                 action={async () => {

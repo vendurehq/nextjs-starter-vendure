@@ -2,6 +2,8 @@
   "Product": {
     "inStock": "In Stock",
     "outOfStock": "Out of Stock",
+    "unavailable": "Unavailable",
+    "priceOnRequest": "Price on request",
     "addToCart": "Add to Cart",
     "addedToCart": "Added to Cart",
     "adding": "Adding...",
