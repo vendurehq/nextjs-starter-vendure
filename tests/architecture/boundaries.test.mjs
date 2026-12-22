@@ -109,5 +109,10 @@ test('feature registries match the feature directories', async () => {
     assert.deepEqual(configured, features, 'eslint.config.mjs must list every feature directory.');
 
     const areas = JSON.parse(await readFile(path.join(root, '.upgrades/areas.json'), 'utf8'));
-    assert.deepEqual(areas.filter(area => !area.includes('.') && area !== 'site' && area !== 'tooling').sort(), features);
+    // Areas of removed features stay, so that upgrade notes and release manifests can refer to them
+    const retiredAreas = ['currency'];
+    assert.deepEqual(
+        areas.filter(area => !area.includes('.') && !['site', 'tooling', ...retiredAreas].includes(area)).sort(),
+        features,
+    );
 });

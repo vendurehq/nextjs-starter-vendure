@@ -22,7 +22,7 @@ interface ProductInfoProps {
             id: string;
             name: string;
             sku: string;
-            priceWithTax: number;
+            priceWithTax?: number | null;
             stockLevel: string;
             options: Array<{
                 id: string;
@@ -137,7 +137,8 @@ export function ProductInfo({product, searchParams, currencyCode}: ProductInfoPr
         });
     };
 
-    const isInStock = selectedVariant && selectedVariant.stockLevel !== 'OUT_OF_STOCK';
+    // A variant without a price in the Market cannot be bought
+    const isInStock = selectedVariant && selectedVariant.priceWithTax != null && selectedVariant.stockLevel !== 'OUT_OF_STOCK';
     const canAddToCart = selectedVariant && isInStock;
 
     return (
@@ -145,7 +146,7 @@ export function ProductInfo({product, searchParams, currencyCode}: ProductInfoPr
             {/* Product Title & Price */}
             <div className="space-y-2">
                 <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{product.name}</h1>
-                {selectedVariant && (
+                {selectedVariant?.priceWithTax != null && (
                     <p className="text-2xl md:text-3xl text-muted-foreground font-semibold mt-3">
                         <Price value={selectedVariant.priceWithTax} currencyCode={currencyCode}/>
                     </p>

@@ -170,8 +170,8 @@ export const SetOrderBillingAddressMutation = graphql(`
 `);
 
 export const SetOrderShippingMethodMutation = graphql(`
-    mutation SetOrderShippingMethod($shippingMethodId: [ID!]!) {
-        setOrderShippingMethod(shippingMethodId: $shippingMethodId) {
+    mutation SetOrderShippingMethod($shippingMethods: [ShippingMethodSelectionInput!]!) {
+        setOrderShippingMethod(shippingMethods: $shippingMethods) {
             __typename
             ... on Order {
                 id
@@ -204,12 +204,9 @@ export const TransitionOrderToStateMutation = graphql(`
                 code
                 state
             }
-            ... on OrderStateTransitionError {
+            ... on ErrorResult {
                 errorCode
                 message
-                transitionError
-                fromState
-                toState
             }
         }
     }

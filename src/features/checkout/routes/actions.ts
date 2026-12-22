@@ -48,7 +48,7 @@ export async function setShippingAddress(
 export async function setShippingMethod(shippingMethodId: string) {
     const result = await mutate(
         SetOrderShippingMethodMutation,
-        {shippingMethodId: [shippingMethodId]},
+        {shippingMethods: [{shippingMethodId}]},
         {useAuthToken: true}
     );
 
@@ -83,7 +83,7 @@ export async function transitionToArrangingPayment() {
         {useAuthToken: true}
     );
 
-    if (result.data.transitionOrderToState?.__typename === 'OrderStateTransitionError') {
+    if (result.data.transitionOrderToState && result.data.transitionOrderToState.__typename !== 'Order') {
         const errorResult = result.data.transitionOrderToState;
         throw new Error(
             `Failed to transition order state: ${errorResult.errorCode} - ${errorResult.message}`

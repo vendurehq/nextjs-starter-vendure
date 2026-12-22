@@ -2,7 +2,6 @@ import {CartItems} from "@/features/cart/routes/cart-items";
 import {OrderSummary} from "@/features/cart/routes/order-summary";
 import {PromotionCode} from "@/features/cart/routes/promotion-code";
 import {getRouteLocale} from "@/platform/i18n/server";
-import {getActiveCurrencyCode} from "@/features/currency/currency-server";
 import {cacheLife, cacheTag} from "next/cache";
 import {query} from "@/platform/vendure/api";
 import {GetActiveOrderQuery} from '@/features/cart/graphql';
@@ -13,11 +12,9 @@ export async function Cart() {
     cacheTag('cart');
 
     const locale = await getRouteLocale();
-    const currencyCode = await getActiveCurrencyCode();
     const {data} = await query(GetActiveOrderQuery, {}, {
         useAuthToken: true,
         languageCode: locale,
-        currencyCode,
     });
 
     const activeOrder = data.activeOrder;

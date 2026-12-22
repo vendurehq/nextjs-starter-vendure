@@ -6,7 +6,6 @@ const featureNames = [
   "cart",
   "checkout",
   "collections",
-  "currency",
   "orders",
   "pricing",
   "products",

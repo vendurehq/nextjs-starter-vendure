@@ -25,16 +25,15 @@ import {
     buildOgImages,
 } from '@/config/metadata';
 import {toOgLocale} from '@/platform/i18n/locale-utils';
-import {getActiveCurrencyCode} from '@/features/currency/currency-server';
 import {getRouteLocale} from '@/platform/i18n/server';
 import {getTranslations} from 'next-intl/server';
 
-async function getCollectionProducts(slug: string, searchParams: { [key: string]: string | string[] | undefined }, currencyCode: string) {
+async function getCollectionProducts(slug: string, searchParams: { [key: string]: string | string[] | undefined }) {
     'use cache';
     cacheLife('hours');
 
     const locale = await getRouteLocale();
-    cacheTag(`collection-${slug}-${locale}-${currencyCode}`);
+    cacheTag(`collection-${slug}-${locale}`);
     cacheTag('collection');
 
     return query(SearchProductsQuery, {
@@ -42,7 +41,7 @@ async function getCollectionProducts(slug: string, searchParams: { [key: string]
             searchParams,
             collectionSlug: slug
         })
-    }, {languageCode: locale, currencyCode});
+    }, {languageCode: locale});
 }
 
 async function getCollectionMetadata(slug: string) {
@@ -112,11 +111,10 @@ export default async function CollectionPage({params, searchParams}: PageProps<'
     const { slug } = await params;
     const searchParamsResolved = await searchParams;
     const locale = await getRouteLocale();
-    const currencyCode = await getActiveCurrencyCode();
     const t = await getTranslations({locale, namespace: 'Collection'});
     const page = getCurrentPage(searchParamsResolved);
 
-    const productDataPromise = getCollectionProducts(slug, searchParamsResolved, currencyCode);
+    const productDataPromise = getCollectionProducts(slug, searchParamsResolved);
     const collectionResult = await getCollectionMetadata(slug);
     const collectionName = collectionResult.data.collection?.name ?? slug;
 

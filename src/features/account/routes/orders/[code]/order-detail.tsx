@@ -200,9 +200,9 @@ export function OrderDetail({orderPromise}: OrderDetailProps) {
                             <CardContent>
                                 {order.shippingLines.map((line: OrderShippingLine, idx: number) => (
                                     <div key={idx} className="space-y-1 text-sm">
-                                        <p className="font-medium">{line.shippingMethod.name}</p>
-                                        {line.shippingMethod.description && (
-                                            <p className="text-muted-foreground">{line.shippingMethod.description}</p>
+                                        <p className="font-medium">{line.shippingMethod?.name}</p>
+                                        {line.shippingMethod?.description && (
+                                            <p className="text-muted-foreground">{line.shippingMethod?.description}</p>
                                         )}
                                         <p className="font-medium">
                                             <Price value={line.priceWithTax} currencyCode={order.currencyCode}/>

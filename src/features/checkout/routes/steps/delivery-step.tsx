@@ -9,8 +9,8 @@ import { Loader2, Truck } from 'lucide-react';
 import { useRouter } from '@/platform/i18n/navigation';
 import { useCheckout } from '../checkout-provider';
 import { setShippingMethod as setShippingMethodAction } from '../actions';
-import {useTranslations, useLocale} from 'next-intl';
-import {toIntlLocale} from '@/platform/i18n/locale-utils';
+import {useTranslations} from 'next-intl';
+import {Price} from '@/features/pricing/price';
 
 interface DeliveryStepProps {
   onComplete: () => void;
@@ -18,13 +18,11 @@ interface DeliveryStepProps {
 
 export default function DeliveryStep({ onComplete }: DeliveryStepProps) {
   const t = useTranslations('Checkout');
-  const locale = useLocale();
-  const intlLocale = toIntlLocale(locale);
   const router = useRouter();
   const { shippingMethods, order } = useCheckout();
   const [selectedMethodId, setSelectedMethodId] = useState<string | null>(() => {
     if (order.shippingLines && order.shippingLines.length > 0) {
-      return order.shippingLines[0].shippingMethod.id;
+      return order.shippingLines[0].shippingMethod?.id ?? null;
     }
     return shippingMethods.length === 1 ? shippingMethods[0].id : null;
   });
@@ -78,10 +76,7 @@ export default function DeliveryStep({ onComplete }: DeliveryStepProps) {
                   <p className="font-semibold">
                     {method.priceWithTax === 0
                       ? t('free')
-                      : (method.priceWithTax / 100).toLocaleString(intlLocale, {
-                          style: 'currency',
-                          currency: 'USD',
-                        })}
+                      : <Price value={method.priceWithTax} currencyCode={order.currencyCode} />}
                   </p>
                 </div>
               </div>
