@@ -17,6 +17,12 @@
     "remove": "Remove",
     "enterCode": "Enter code",
     "apply": "Apply",
-    "sku": "SKU: {sku}"
+    "sku": "SKU: {sku}",
+    "notPurchasable": {
+      "UNAVAILABLE": "No longer available",
+      "PRICE_ON_REQUEST": "Price on request",
+      "OUT_OF_STOCK": "Out of stock"
+    },
+    "removeUnpurchasableLines": "Some items in your cart cannot be bought. Remove them to check out."
   }
 }

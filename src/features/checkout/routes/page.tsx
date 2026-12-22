@@ -39,7 +39,8 @@ export default async function CheckoutPage() {
 
     const activeOrder = orderRes.data.activeOrder;
 
-    if (!activeOrder || activeOrder.lines.length === 0) {
+    // The cart shows which lines cannot be bought, and why
+    if (!activeOrder || activeOrder.lines.length === 0 || activeOrder.lines.some((line) => line.notPurchasableReason)) {
         return redirect({href: '/cart', locale});
     }
 

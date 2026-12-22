@@ -32,7 +32,6 @@ import {
 } from '@/config/metadata';
 import {getTranslations} from 'next-intl/server';
 import {toOgLocale} from '@/platform/i18n/locale-utils';
-import {getActiveScope} from '@/platform/vendure/scope';
 import {getRouteLocale} from '@/platform/i18n/server';
 
 async function getProductData(slug: string) {
@@ -101,7 +100,6 @@ export default async function ProductDetailPage({
     const { slug } = await params;
     const searchParamsResolved = await searchParams;
     const locale = await getRouteLocale();
-    const {market} = await getActiveScope();
     const t = await getTranslations({locale, namespace: 'Product'});
 
     const result = await getProductData(slug);
@@ -153,7 +151,7 @@ export default async function ProductDetailPage({
 
                     {/* Right Column: Product Info */}
                     <div>
-                        <ProductInfo product={productForDisplay} searchParams={searchParamsResolved} currencyCode={market.currencyCode} />
+                        <ProductInfo product={productForDisplay} searchParams={searchParamsResolved} />
                     </div>
                 </div>
             </div>

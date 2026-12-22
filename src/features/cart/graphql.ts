@@ -38,6 +38,7 @@ export const GetActiveOrderQuery = graphql(`
                 unitPriceWithTax
                 quantity
                 linePriceWithTax
+                notPurchasableReason
             }
         }
     }

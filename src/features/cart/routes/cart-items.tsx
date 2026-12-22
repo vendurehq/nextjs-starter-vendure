@@ -14,6 +14,7 @@ type ActiveOrder = {
         quantity: number;
         unitPriceWithTax: number;
         linePriceWithTax: number;
+        notPurchasableReason?: 'UNAVAILABLE' | 'PRICE_ON_REQUEST' | 'OUT_OF_STOCK' | null;
         productVariant: {
             id: string;
             name: string;
@@ -82,6 +83,11 @@ export async function CartItems({activeOrder}: { activeOrder: ActiveOrder | null
                         <p className="text-sm text-muted-foreground mt-1">
                             {t('sku', {sku: line.productVariant.sku})}
                         </p>
+                        {line.notPurchasableReason && (
+                            <p className="text-sm font-medium text-destructive mt-1">
+                                {t(`notPurchasable.${line.notPurchasableReason}`)}
+                            </p>
+                        )}
                         <p className="text-sm text-muted-foreground mt-2 sm:hidden">
                             <Price value={line.unitPriceWithTax} currencyCode={activeOrder.currencyCode}/> {t('each')}
                         </p>
@@ -118,6 +124,7 @@ export async function CartItems({activeOrder}: { activeOrder: ActiveOrder | null
                                         variant="ghost"
                                         size="icon"
                                         className="h-9 w-9 rounded-full transition-all duration-200 hover:bg-background"
+                                        disabled={!!line.notPurchasableReason}
                                     >
                                         <Plus className="h-4 w-4"/>
                                     </Button>
