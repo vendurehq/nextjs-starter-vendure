@@ -10,4 +10,9 @@ PORT=3000 npm start
 
 It prints `Test server ready` when it can be used, and loses all data when it stops. The administrator is `superadmin` with the password `superadmin`.
 
-`@vendure/core` is pinned to a nightly build of Vendure 4. After changing the version, update `schemas/shop-api.graphql` in the storefront too.
+`@vendure/core` is pinned to a nightly build of Vendure 4. After changing the version, start the server and update the storefront's schema and types, or CI fails:
+
+```bash
+npx gql.tada generate schema http://localhost:3000/shop-api --output schemas/shop-api.graphql
+npx gql.tada generate output
+```

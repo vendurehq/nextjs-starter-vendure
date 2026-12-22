@@ -58,20 +58,28 @@ const app = await populate(
 );
 await app.get(JobQueueService).start();
 
-// The import fills the search index in background jobs, so wait until it holds products
+// The import fills the search index in background jobs, so wait until it
+// holds products with their collections
 const shopApi = `http://localhost:${port}/shop-api`;
 const deadline = Date.now() + 60_000;
-while ((await countSearchResults()) === 0) {
-  if (Date.now() > deadline) throw new Error('The search index is still empty after 60 seconds');
+while (!(await isSearchReady())) {
+  if (Date.now() > deadline) throw new Error('The search index is incomplete after 60 seconds');
   await new Promise(resolve => setTimeout(resolve, 500));
 }
 console.log(`Test server ready on ${shopApi}`);
 
-async function countSearchResults() {
+async function isSearchReady() {
   const response = await fetch(shopApi, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({query: '{ search(input: {groupByProduct: true}) { totalItems } }'}),
+    body: JSON.stringify({
+      query: `{
+        all: search(input: {groupByProduct: true}) { totalItems }
+        electronics: search(input: {groupByProduct: true, collectionSlug: "electronics"}) { totalItems }
+        home: search(input: {groupByProduct: true, collectionSlug: "home"}) { totalItems }
+      }`,
+    }),
   });
-  return (await response.json()).data.search.totalItems;
+  const {all, electronics, home} = (await response.json()).data;
+  return all.totalItems === 3 && electronics.totalItems === 2 && home.totalItems === 1;
 }

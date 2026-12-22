@@ -30,6 +30,10 @@ jobs:
           npm start > server.log 2>&1 &
           timeout 90 bash -c 'until grep -q "Test server ready" server.log; do sleep 1; done' || { cat server.log; exit 1; }
         working-directory: .github/test-server
+      - name: Check that the committed schema is the schema of the test server
+        run: |
+          npx gql.tada generate schema http://localhost:3000/shop-api --output schemas/shop-api.graphql
+          git diff --exit-code schemas/shop-api.graphql
       - run: npm run build
         env:
           VENDURE_SHOP_API_URL: http://localhost:3000/shop-api

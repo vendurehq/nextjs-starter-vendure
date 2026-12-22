@@ -45,7 +45,9 @@ export function ProductCard({product: productProp, preload}: ProductCardProps) {
                 </h3>
                 <Suspense fallback={<div className="h-8 w-36 rounded bg-muted"></div>}>
                     <p className="text-lg font-bold tracking-tight">
-                        {!price || !currencyCode ? null : price.__typename === 'PriceRange' ? (
+                        {!price || !currencyCode ? (
+                            product.purchasable.reason === 'PRICE_ON_REQUEST' ? t('priceOnRequest') : null
+                        ) : price.__typename === 'PriceRange' ? (
                             price.min !== price.max ? (
                                 <>
                                     <span className="text-xs font-normal text-muted-foreground mr-1">{t('from')}</span>

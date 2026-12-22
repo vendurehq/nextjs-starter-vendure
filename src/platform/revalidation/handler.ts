@@ -17,9 +17,6 @@ const TAG_RULES: ReadonlyArray<string | RegExp> = [
     /^related-products-.+$/,
 ];
 
-// Tags of language-independent data, which are stored without a locale suffix
-const GLOBAL_TAGS: ReadonlySet<string> = new Set(['channel']);
-
 const MAX_TAGS_PER_REQUEST = 100;
 
 function isKnownTag(tag: string): boolean {
@@ -72,13 +69,13 @@ export async function POST(request: NextRequest) {
                 continue;
             }
 
-            if (!GLOBAL_TAGS.has(tag) && !isKnownTag(tag)) {
+            if (!isKnownTag(tag)) {
                 results.push({tag, success: false, error: 'Unknown tag'});
                 continue;
             }
 
-            // Other cache tags are stored once per locale
-            const expanded = GLOBAL_TAGS.has(tag) ? [tag] : routing.locales.map(locale => `${tag}-${locale}`);
+            // Cache tags are stored once per locale
+            const expanded = routing.locales.map(locale => `${tag}-${locale}`);
 
             for (const fullTag of expanded) {
                 try {

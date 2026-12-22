@@ -20,6 +20,9 @@ export const ProductCardFragment = graphql(`
             }
         }
         currencyCode
+        purchasable {
+            reason
+        }
     }
 `);
 
