@@ -67,20 +67,35 @@ test('does not retry a rate-limited or failing server', async t => {
 });
 
 for (const [operation, method] of [['query', 'GET'], ['mutation', 'POST']]) {
-    test(`sends an authenticated ${operation} as an uncached ${method}`, async t => {
+    test(`routes a ${operation} to ${method}`, async t => {
         const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(ok)));
 
         await sendOperation({
             url: new URL('https://shop.example/shop-api'),
             document: parse(`${operation} Probe { probe }`),
             variables: {},
-            authenticated: true,
             init: {},
         });
 
         const [, init] = fetch.mock.calls[0].arguments;
         assert.equal(init.method, method);
-        assert.equal(init.cache, 'no-store');
+    });
+}
+
+for (const [name, document, headers] of [
+    ['a query with an auth token', query, {Authorization: 'Bearer token'}],
+    ['an order lookup by code', 'query Order($code: String!) { orderByCode(code: $code) { id } }', {}],
+]) {
+    test(`sends ${name} as a plain POST`, async t => {
+        const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(ok)));
+
+        await fetchQuery({url: new URL('https://shop.example/shop-api'), query: document, variables: {}, init: {headers}});
+
+        assert.equal(fetch.mock.callCount(), 1);
+        const [url, init] = fetch.mock.calls[0].arguments;
+        assert.equal(init.method, 'POST');
+        assert.equal(new URL(url).search, '');
+        assert.equal(JSON.parse(init.body).extensions, undefined);
     });
 }
 

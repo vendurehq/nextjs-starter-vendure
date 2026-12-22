@@ -25,11 +25,19 @@ async function errorCodeOf(response: Response): Promise<unknown> {
     }
 }
 
+/**
+ * A request with an auth token is never served from a shared cache, and an order code belongs in a
+ * request body rather than a URL.
+ */
+function isCacheable(query: string, headers: HeadersInit | undefined): boolean {
+    return !new Headers(headers).has('authorization') && !/\borderByCode\b\s*\(/.test(query);
+}
+
 export async function fetchQuery({url, query, variables, init}: GraphQLRequest): Promise<Response> {
     const post = (body: Record<string, unknown>) =>
         fetch(url.toString(), {...init, method: 'POST', body: JSON.stringify(body)});
 
-    if (!persistedQueriesSupported) {
+    if (!persistedQueriesSupported || !isCacheable(query, init.headers)) {
         return post({query, variables});
     }
 
@@ -66,20 +74,17 @@ interface Operation {
     url: URL;
     document: DocumentNode;
     variables: Record<string, unknown>;
-    authenticated: boolean;
     init: RequestInit;
 }
 
-/** Sends a query as a persisted query and a mutation as a POST. */
-export async function sendOperation({url, document, variables, authenticated, init}: Operation): Promise<Response> {
-    // A response for a signed-in or active-order session must not be reused from a cache.
-    const requestInit: RequestInit = authenticated ? {...init, cache: 'no-store'} : init;
+/** Sends a query through fetchQuery and a mutation as a POST. */
+export async function sendOperation({url, document, variables, init}: Operation): Promise<Response> {
     const request = {query: print(document), variables};
     const isQuery = document.definitions.some(
         definition => definition.kind === Kind.OPERATION_DEFINITION && definition.operation === OperationTypeNode.QUERY,
     );
 
     return isQuery
-        ? fetchQuery({url, ...request, init: requestInit})
-        : fetch(url.toString(), {...requestInit, method: 'POST', body: JSON.stringify(request)});
+        ? fetchQuery({url, ...request, init})
+        : fetch(url.toString(), {...init, method: 'POST', body: JSON.stringify(request)});
 }

@@ -7,14 +7,13 @@ areas:
 
 ## Intent
 
-Make Shop API query responses cacheable over HTTP by sending queries as GET requests with automatic persisted queries.
+Make Shop API query responses cacheable over HTTP by sending anonymous queries as GET requests with automatic persisted queries.
 
 ## Invariants
 
-- Queries send only the document hash over GET. A full document is only sent as POST.
-- Mutations are POST.
+- Anonymous queries send only the document hash over GET. A full document is only sent as POST.
+- Mutations, queries with an auth token and order lookups by code are POST.
 - A server that has not seen a hash, has persisted queries disabled, or refuses the GET still answers the query.
-- Requests that carry an auth token use `cache: 'no-store'`.
 
 ## Integration guidance
 

@@ -83,7 +83,6 @@ export async function query<TResult, TVariables>(
         url,
         document,
         variables: (variables || {}) as Record<string, unknown>,
-        authenticated: Boolean(authToken),
         init: {...fetchOptions, headers, ...(tags && {next: {tags}})},
     });
 
