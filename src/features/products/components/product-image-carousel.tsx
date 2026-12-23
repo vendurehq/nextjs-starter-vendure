@@ -4,22 +4,34 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {useTranslations} from 'next-intl';
 
 interface ProductImageCarouselProps {
+    productName: string;
     images: Array<{
         id: string;
         preview: string;
         source: string;
     }>;
+    /** The image of the selected options. The gallery goes to it when it changes. */
+    selectedImageId?: string;
 }
 
-export function ProductImageCarousel({ images }: ProductImageCarouselProps) {
-    const [currentIndex, setCurrentIndex] = useState(0);
+export function ProductImageCarousel({ productName, images, selectedImageId }: ProductImageCarouselProps) {
+    const t = useTranslations('Product');
+    const selectedIndex = images.findIndex(({ id }) => id === selectedImageId);
+    const [currentIndex, setCurrentIndex] = useState(Math.max(selectedIndex, 0));
+    const [previousImageId, setPreviousImageId] = useState(selectedImageId);
+    if (selectedImageId !== previousImageId) {
+        setPreviousImageId(selectedImageId);
+        // Options without an image of their own keep the current one
+        if (selectedIndex !== -1) setCurrentIndex(selectedIndex);
+    }
 
     if (!images || images.length === 0) {
         return (
             <div className="aspect-square bg-muted rounded-xl flex items-center justify-center">
-                <span className="text-muted-foreground">No images available</span>
+                <span className="text-muted-foreground">{t('noImage')}</span>
             </div>
         );
     }
@@ -38,11 +50,11 @@ export function ProductImageCarousel({ images }: ProductImageCarouselProps) {
             <div className="relative aspect-square bg-muted rounded-xl overflow-hidden group cursor-crosshair">
                 <Image
                     src={images[currentIndex].source}
-                    alt={`Product image ${currentIndex + 1}`}
+                    alt={t('image', { name: productName, number: currentIndex + 1 })}
                     fill
                     className="object-cover hover:scale-105 transition-transform duration-500"
                     sizes="(max-width: 1024px) 100vw, 50vw"
-                    priority={currentIndex === 0}
+                    priority
                 />
 
                 {/* Navigation Arrows */}
@@ -51,7 +63,8 @@ export function ProductImageCarousel({ images }: ProductImageCarouselProps) {
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="absolute left-3 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background shadow-sm opacity-0 group-hover:opacity-100 transition-opacity rounded-full"
+                            className="absolute left-3 top-1/2 -translate-y-1/2 active:-translate-y-1/2 bg-background/80 hover:bg-background shadow-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity rounded-full"
+                            aria-label={t('previousImage')}
                             onClick={goToPrevious}
                         >
                             <ChevronLeft className="h-5 w-5" />
@@ -59,7 +72,8 @@ export function ProductImageCarousel({ images }: ProductImageCarouselProps) {
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background shadow-sm opacity-0 group-hover:opacity-100 transition-opacity rounded-full"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 active:-translate-y-1/2 bg-background/80 hover:bg-background shadow-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity rounded-full"
+                            aria-label={t('nextImage')}
                             onClick={goToNext}
                         >
                             <ChevronRight className="h-5 w-5" />
@@ -80,9 +94,12 @@ export function ProductImageCarousel({ images }: ProductImageCarouselProps) {
                 <div className="grid grid-cols-4 gap-3">
                     {images.map((image, index) => (
                         <button
+                            type="button"
                             key={image.id}
+                            aria-label={t('showImage', { number: index + 1 })}
+                            aria-current={index === currentIndex}
                             onClick={() => setCurrentIndex(index)}
-                            className={`aspect-square relative rounded-lg overflow-hidden transition-all duration-200 ${
+                            className={`aspect-square relative rounded-lg overflow-hidden transition-all duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                                 index === currentIndex
                                     ? 'ring-2 ring-primary ring-offset-2 scale-105'
                                     : 'ring-1 ring-border hover:ring-muted-foreground opacity-70 hover:opacity-100'
@@ -90,7 +107,7 @@ export function ProductImageCarousel({ images }: ProductImageCarouselProps) {
                         >
                             <Image
                                 src={image.preview}
-                                alt={`Thumbnail ${index + 1}`}
+                                alt=""
                                 fill
                                 className="object-cover"
                                 sizes="25vw"

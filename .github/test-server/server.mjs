@@ -22,6 +22,8 @@ import {
   seedSharedBaseData,
 } from '@vendure/core';
 import {populate} from '@vendure/core/cli/index.js';
+import {Readable} from 'node:stream';
+import {buffer} from 'node:stream/consumers';
 import {fileURLToPath} from 'node:url';
 
 const port = Number(process.env.PORT ?? 3000);
@@ -43,6 +45,18 @@ const initialData = {
 };
 
 const passwordResetTokens = new Map();
+
+/** Keeps the images in memory. They are served under `/assets`, without a resized preview. */
+const images = new Map();
+const imageStorage = {
+  writeFileFromBuffer: async (name, data) => (images.set(name, data), name),
+  writeFileFromStream: async (name, stream) => (images.set(name, await buffer(stream)), name),
+  readFileToBuffer: async name => images.get(name),
+  readFileToStream: async name => Readable.from(images.get(name)),
+  deleteFile: async name => void images.delete(name),
+  fileExists: async name => images.has(name),
+  toAbsoluteUrl: (_request, name) => `http://localhost:${port}/assets/${name}`,
+};
 
 /** The Desk Lamp has no price in the Market `fr`, although it has one in EUR. */
 class BuyerPriceStrategy extends DefaultProductVariantBuyerPriceStrategy {
@@ -70,6 +84,11 @@ const app = await populate(
         middleware: [
           {route: 'password-reset-token', handler: (req, res) => res.send(passwordResetTokens.get(req.query.email) ?? '')},
           {route: 'verification-token', handler: async (req, res) => res.send(await createVerificationToken(req.query.email))},
+          {route: 'assets', handler: (req, res) => {
+            const image = images.get(decodeURIComponent(req.path.slice(1)));
+            if (image) res.type('png').send(image);
+            else res.sendStatus(404);
+          }},
         ],
       },
       authOptions: {
@@ -83,6 +102,11 @@ const app = await populate(
       catalogOptions: {productVariantBuyerPriceStrategy: new BuyerPriceStrategy()},
       orderOptions: {orderInterceptors: [keepThreeLamps]},
       paymentOptions: {paymentMethodHandlers: [dummyPaymentHandler]},
+      assetOptions: {
+        assetStorageStrategy: imageStorage,
+        assetPreviewStrategy: {generatePreviewImage: async (_ctx, _mimeType, data) => data},
+      },
+      importExportOptions: {importAssetsDir: fileURLToPath(new URL('./images', import.meta.url))},
       plugins: [DefaultSearchPlugin.init({indexStockStatus: true})],
     });
     await createMarkets(instance);
@@ -128,7 +152,7 @@ async function isSearchReady() {
     }),
   });
   const {all, electronics, home} = (await response.json()).data;
-  return all.totalItems === 3 && electronics.totalItems === 2 && home.totalItems === 1;
+  return all.totalItems === 4 && electronics.totalItems === 2 && home.totalItems === 1;
 }
 
 /**
@@ -154,6 +178,11 @@ async function setPrices() {
     L15: {EUR: 167880, GBP: 143880},
     H1: {EUR: 11880, GBP: 10680},
     D1: {EUR: 5400},
+    TRS: {EUR: 2400, GBP: 2000},
+    TRM: {EUR: 2400, GBP: 2000},
+    TBS: {EUR: 2400, GBP: 2000},
+    TBM: {EUR: 2400, GBP: 2000},
+    TGM: {EUR: 2400, GBP: 2000},
   };
   const currencies = severalMarkets ? ['EUR', 'GBP'] : ['EUR'];
   const variantService = app.get(ProductVariantService);

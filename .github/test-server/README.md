@@ -1,6 +1,6 @@
 # Test server
 
-An in-memory Vendure 4 server with three products, two collections, a shipping method and a payment method. CI builds the storefront against it. To use it locally:
+An in-memory Vendure 4 server with four products, two collections, a shipping method and a payment method. CI builds the storefront against it. To use it locally:
 
 ```bash
 cd .github/test-server
@@ -9,6 +9,8 @@ PORT=3000 npm start
 ```
 
 It has one Market, `eu`, which sells in EUR to Austria and Germany. With `SEVERAL_MARKETS=true` it has two more: `uk` sells in GBP to the United Kingdom, `fr` sells in EUR to France. The Desk Lamp has no price in `fr`, so a cart with it cannot move there.
+
+The T-Shirt has two colors with an image each, and a third without one.
 
 `GET /password-reset-token?email=` and `GET /verification-token?email=` return the tokens that the emails would contain. A cart line of three items cannot be removed, which tests a refusal of the server.
 

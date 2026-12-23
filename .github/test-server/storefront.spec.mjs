@@ -195,6 +195,80 @@ async function revalidateMarkets(request) {
   expect(response.status()).toBe(200);
 }
 
+test.describe('images of variants', () => {
+  const mainImage = page => page.getByRole('img', {name: /^T-Shirt, image/});
+  const thumbnails = page => page.getByRole('button', {name: /^Show image/});
+  const expectImage = (page, name) => expect(mainImage(page)).toHaveAttribute('src', new RegExp(`(?:%2F|/)${name}(?:__preview)?\\.png`));
+  const choose = (page, option) => page.getByText(option, {exact: true}).click();
+
+  test('a color shows its image before the size is chosen', async ({page}) => {
+    await open(page, '/en/product/t-shirt');
+    await expectImage(page, 'shirts');
+    await choose(page, 'Red');
+    await expectImage(page, 'red');
+    await choose(page, 'Blue');
+    await expectImage(page, 'blue');
+    await choose(page, 'S');
+    await expectImage(page, 'blue');
+    // Green has no image, so the gallery stays where it is
+    await choose(page, 'Green');
+    await expect(page).toHaveURL(/t-shirt-color=green/);
+    await expectImage(page, 'blue');
+  });
+
+  test('a size alone keeps the image of the product', async ({page}) => {
+    await open(page, '/en/product/t-shirt');
+    await choose(page, 'S');
+    await expect(page).toHaveURL(/t-shirt-size=s/);
+    await expectImage(page, 'shirts');
+  });
+
+  test('a link to a color opens with its image', async ({page}) => {
+    await open(page, '/en/product/t-shirt?t-shirt-color=blue');
+    await expectImage(page, 'blue');
+  });
+
+  test('all images can be browsed with the keyboard, each of them once', async ({page}) => {
+    await open(page, '/en/product/t-shirt?t-shirt-color=red');
+    await expect(thumbnails(page)).toHaveCount(4);
+    await expect(page.getByRole('button', {name: 'Show image 2'})).toHaveAttribute('aria-current', 'true');
+    await page.getByRole('button', {name: 'Show image 2'}).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expectImage(page, 'red-back');
+    await page.getByRole('button', {name: 'Next image'}).focus();
+    await page.keyboard.press('Enter');
+    await expectImage(page, 'blue');
+  });
+
+  test.describe('on a phone', () => {
+    test.use({viewport: {width: 360, height: 740}, hasTouch: true, isMobile: true});
+
+    test('the images can be browsed', async ({page}) => {
+      await open(page, '/en/product/t-shirt');
+      await page.getByRole('button', {name: 'Show image 4'}).tap();
+      await expectImage(page, 'blue');
+      const next = page.getByRole('button', {name: 'Next image'});
+      await expect(next).toHaveCSS('opacity', '1');
+      await next.tap();
+      await expectImage(page, 'shirts');
+    });
+  });
+
+  test('the cart, the checkout and the order show the image of the variant', async ({page}) => {
+    const expectLineImage = () => expect(page.getByRole('img', {name: 'T-Shirt Blue M'}).first()).toHaveAttribute('src', /blue__preview\.png/);
+    await open(page, '/en/product/t-shirt?t-shirt-color=blue&t-shirt-size=m');
+    await page.getByRole('button', {name: 'Add to Cart'}).first().click();
+    await expect(page.getByText('has been added to your cart')).toBeVisible();
+    await open(page, '/en/cart');
+    await expectLineImage();
+    await open(page, '/en/checkout');
+    await expectLineImage();
+    await placeOrder(page, eu.country);
+    await expectLineImage();
+  });
+});
+
 test.describe('with one Market', () => {
   test.skip(severalMarkets);
 

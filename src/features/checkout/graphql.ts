@@ -68,6 +68,10 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
                     id
                     name
                     sku
+                    featuredAsset {
+                        id
+                        preview
+                    }
                     product {
                         id
                         name

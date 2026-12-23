@@ -10,46 +10,50 @@ import { OrderLine } from './types';
 import { useCheckout } from './checkout-provider';
 import { Price } from '@/features/pricing/price';
 import {useTranslations} from 'next-intl';
+import {getVariantImage} from '@/features/products/product-images';
 
 function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckout>['order']; t: ReturnType<typeof useTranslations<'Checkout'>> }) {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        {order.lines.map((line: OrderLine) => (
-          <div key={line.id} className="flex gap-3">
-            {line.productVariant.product.featuredAsset ? (
-              <div className="flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-muted">
-                <Image
-                  src={line.productVariant.product.featuredAsset.preview}
-                  alt={line.productVariant.name}
-                  width={56}
-                  height={56}
-                  className="object-cover w-full h-full"
-                />
-              </div>
-            ) : (
-              <div className="flex-shrink-0 w-14 h-14 rounded-lg bg-muted flex items-center justify-center">
-                <ShoppingBag className="h-5 w-5 text-muted-foreground" />
-              </div>
-            )}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium line-clamp-2">
-                {line.productVariant.product.name}
-              </p>
-              {line.productVariant.name !== line.productVariant.product.name && (
-                <p className="text-xs text-muted-foreground">
-                  {line.productVariant.name}
-                </p>
+        {order.lines.map((line: OrderLine) => {
+          const image = getVariantImage(line.productVariant);
+          return (
+            <div key={line.id} className="flex gap-3">
+              {image ? (
+                <div className="flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-muted">
+                  <Image
+                    src={image.preview}
+                    alt={line.productVariant.name}
+                    width={56}
+                    height={56}
+                    className="object-cover w-full h-full"
+                  />
+                </div>
+              ) : (
+                <div className="flex-shrink-0 w-14 h-14 rounded-lg bg-muted flex items-center justify-center">
+                  <ShoppingBag className="h-5 w-5 text-muted-foreground" />
+                </div>
               )}
-              <p className="text-xs text-muted-foreground">
-                {t('qty', {quantity: line.quantity})}
-              </p>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium line-clamp-2">
+                  {line.productVariant.product.name}
+                </p>
+                {line.productVariant.name !== line.productVariant.product.name && (
+                  <p className="text-xs text-muted-foreground">
+                    {line.productVariant.name}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {t('qty', {quantity: line.quantity})}
+                </p>
+              </div>
+              <div className="text-sm font-medium">
+                <Price value={line.linePriceWithTax} currencyCode={order.currencyCode} />
+              </div>
             </div>
-            <div className="text-sm font-medium">
-              <Price value={line.linePriceWithTax} currencyCode={order.currencyCode} />
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <Separator />
