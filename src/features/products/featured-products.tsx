@@ -31,8 +31,13 @@ async function getFeaturedCollectionProducts(marketCode: string | undefined) {
     cacheTag(`featured-${locale}`);
     cacheTag('products');
 
+    // While a server is being set up, its collections and search index may still be empty.
+    // The shorter lifetime of an empty result wins over 'days'.
     const [collection] = await getTopCollections(locale, marketCode);
-    if (!collection) return [];
+    if (!collection) {
+        cacheLife('minutes');
+        return [];
+    }
 
     const result = await query(GetCollectionProductsQuery, {
         slug: collection.slug,
@@ -44,7 +49,9 @@ async function getFeaturedCollectionProducts(marketCode: string | undefined) {
         }
     }, {languageCode: locale, marketCode});
 
-    return result.data.search.items;
+    const products = result.data.search.items;
+    if (!products.length) cacheLife('minutes');
+    return products;
 }
 
 

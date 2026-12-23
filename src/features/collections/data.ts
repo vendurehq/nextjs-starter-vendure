@@ -8,5 +8,8 @@ export async function getTopCollections(locale: string, marketCode: string | und
     cacheTag(`collections-${locale}`);
 
     const result = await query(GetTopCollectionsQuery, undefined, {languageCode: locale, marketCode});
-    return result.data.collections.items;
+    const collections = result.data.collections.items;
+    // A server which is still being set up has none yet. The shorter lifetime wins over 'days'.
+    if (!collections.length) cacheLife('minutes');
+    return collections;
 }

@@ -23,6 +23,8 @@ async function CachedMobileNav({marketCode, marketPicker}: {
     cacheTag('markets');
 
     const collections = await getTopCollections(locale, marketCode);
+    // Its own lifetime overrides the one of the query
+    if (!collections.length) cacheLife('minutes');
 
     return <MobileNav collections={collections} marketPicker={marketPicker} />;
 }

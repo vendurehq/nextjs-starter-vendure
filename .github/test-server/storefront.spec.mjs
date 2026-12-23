@@ -318,6 +318,8 @@ test.describe('header', () => {
       await open(page, '/de');
       const links = page.locator('header nav a:visible');
       await expect(page.getByRole('button', {name: 'Mehr', exact: true})).toBeVisible();
+      // The header fits again when the font has loaded, which may leave room for fewer
+      await page.evaluate(() => document.fonts.ready);
       const narrow = await links.count();
       await page.setViewportSize({width: 1900, height: 800});
       await expect.poll(() => links.count()).toBeGreaterThan(narrow);
