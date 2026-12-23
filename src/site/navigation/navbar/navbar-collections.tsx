@@ -19,6 +19,8 @@ async function CachedNavbarCollections({marketCode}: {marketCode: string | undef
     cacheTag('markets');
 
     const collections = await getTopCollections(locale, marketCode);
+    // Its own lifetime overrides the one of the query
+    if (!collections.length) cacheLife('minutes');
 
     return (
         <NavigationMenu className="min-w-0 max-w-full justify-start">

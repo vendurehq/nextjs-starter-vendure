@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     cacheComponents: true,
     // `next dev` otherwise writes its own section into the committed AGENTS.md
     agentRules: false,
+    // The same for the upgrade reminders for agents. This also turns off the reminders about security releases.
+    experimental: {
+        agentUpgrade: false,
+    },
     images: {
         // This is necessary to display images from your local Vendure instance
         dangerouslyAllowLocalIP: true,
