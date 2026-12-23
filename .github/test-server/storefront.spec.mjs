@@ -296,6 +296,10 @@ test.describe('header', () => {
 
         await page.keyboard.press('ArrowDown');
         await expect(items.nth(1)).toBeFocused();
+        for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+          await page.keyboard.press(key);
+          await expect(page.getByRole('menu').locator(':focus')).toHaveCount(1);
+        }
         await page.keyboard.press('Escape');
         await expect(items).toHaveCount(0);
         await expect(more).toBeFocused();

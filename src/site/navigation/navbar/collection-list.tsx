@@ -39,7 +39,13 @@ export function CollectionList({collections}: {collections: Array<{name: string;
                         {t('more')}
                         <ChevronDown aria-hidden="true" />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-auto max-w-80">
+                    <DropdownMenuContent
+                        className="w-auto max-w-80"
+                        // The list around the menu moves its own focus with these keys
+                        onKeyDown={(event) => {
+                            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
+                        }}
+                    >
                         {collections.slice(fitting).map((collection) => (
                             <DropdownMenuItem
                                 key={collection.slug}
