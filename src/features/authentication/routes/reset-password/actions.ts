@@ -2,7 +2,7 @@
 
 import {mutate} from '@/platform/vendure/api';
 import {ResetPasswordMutation} from '@/features/authentication/graphql';
-import {setAuthToken} from '@/platform/vendure/auth-token';
+import {completeSignIn} from '@/features/authentication/complete-sign-in';
 import {redirect} from '@/platform/i18n/navigation';
 import {getLocale, getTranslations} from 'next-intl/server';
 
@@ -24,7 +24,7 @@ export async function resetPasswordAction(prevState: { error?: string } | undefi
     const result = await mutate(ResetPasswordMutation, {
         token,
         password,
-    });
+    }, {useAuthToken: true});
 
     const resetResult = result.data.resetPassword;
 
@@ -32,10 +32,7 @@ export async function resetPasswordAction(prevState: { error?: string } | undefi
         return {error: resetResult.message};
     }
 
-    // Store the token in a cookie if returned
-    if (result.token) {
-        await setAuthToken(result.token);
-    }
+    await completeSignIn(result.token);
 
     const locale = await getLocale();
     redirect({href: '/', locale});

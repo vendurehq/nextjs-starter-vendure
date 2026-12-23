@@ -80,6 +80,7 @@
     "toBeCalculated": "Wird noch berechnet",
     "total": "Gesamt",
     "item": "Artikel",
-    "items": "Artikel"
+    "items": "Artikel",
+    "countryNotInMarket": "Wir können diesen Warenkorb nicht in dieses Land liefern. Wählen Sie eine andere Adresse. Für eine Lieferung in dieses Land ändern Sie Ihre Region."
   }
 }

@@ -14,6 +14,12 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
             total
             totalWithTax
             currencyCode
+            market {
+                code
+                countries {
+                    code
+                }
+            }
             couponCodes
             customer {
                 id

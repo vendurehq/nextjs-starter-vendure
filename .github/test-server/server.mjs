@@ -1,47 +1,77 @@
 /**
  * Starts an in-memory Vendure 4 server with a few products. All data is lost when it stops.
+ * It has one Market. With SEVERAL_MARKETS=true it has three.
  * It listens on PORT, 3000 by default, and prints "Test server ready" when the data and the search index are in place.
  */
 import {
   bootstrap,
   DefaultLogger,
+  DefaultProductVariantBuyerPriceStrategy,
   DefaultSearchPlugin,
   dummyPaymentHandler,
+  EventBus,
   JobQueueService,
   LogLevel,
+  MarketService,
+  PasswordResetEvent,
+  ProductVariantService,
+  RequestContextService,
+  SearchService,
+  UserService,
+  seedMarketRegion,
+  seedSharedBaseData,
 } from '@vendure/core';
 import {populate} from '@vendure/core/cli/index.js';
 import {fileURLToPath} from 'node:url';
 
 const port = Number(process.env.PORT ?? 3000);
+const severalMarkets = process.env.SEVERAL_MARKETS === 'true';
 
 const collection = name => ({
   name,
   filters: [{code: 'facet-value-filter', args: {facetValueNames: [name], containsAny: false}}],
 });
 
+// `seedMarketRegion()` creates the countries, taxes, shipping and payment
 const initialData = {
   defaultLanguage: 'en',
-  defaultZone: 'Europe',
-  countries: [
-    {name: 'Austria', code: 'AT', zone: 'Europe'},
-    {name: 'Germany', code: 'DE', zone: 'Europe'},
-  ],
-  taxRates: [{name: 'Standard Tax', percentage: 20}],
-  shippingMethods: [{name: 'Standard Shipping', price: 500}],
-  paymentMethods: [
-    {
-      name: 'Standard Payment',
-      handler: {code: dummyPaymentHandler.code, arguments: [{name: 'automaticSettle', value: 'true'}]},
-    },
-  ],
+  countries: [],
+  taxRates: [],
+  shippingMethods: [],
+  paymentMethods: [],
   collections: [collection('Electronics'), collection('Home')],
 };
 
+const passwordResetTokens = new Map();
+
+/** The Desk Lamp has no price in the Market `fr`, although it has one in EUR. */
+class BuyerPriceStrategy extends DefaultProductVariantBuyerPriceStrategy {
+  async calculateUnitPrice(ctx, variant, args) {
+    if (ctx.market?.code === 'fr' && variant.sku === 'D1') return undefined;
+    return super.calculateUnitPrice(ctx, variant, args);
+  }
+}
+
+/** Refuses to take three Desk Lamps out of a cart. */
+const keepThreeLamps = {
+  willRemoveItemFromOrder: (_ctx, _order, line) => {
+    if (line.quantity === 3) return 'A set of three stays in the cart.';
+  },
+};
+
 const app = await populate(
-  () =>
-    bootstrap({
-      apiOptions: {port, adminApiPath: 'admin-api', shopApiPath: 'shop-api'},
+  async () => {
+    const instance = await bootstrap({
+      apiOptions: {
+        port,
+        adminApiPath: 'admin-api',
+        shopApiPath: 'shop-api',
+        // In place of the email with the link
+        middleware: [
+          {route: 'password-reset-token', handler: (req, res) => res.send(passwordResetTokens.get(req.query.email) ?? '')},
+          {route: 'verification-token', handler: async (req, res) => res.send(await createVerificationToken(req.query.email))},
+        ],
+      },
       authOptions: {
         tokenMethod: ['bearer', 'cookie'],
         requireVerification: false,
@@ -50,13 +80,22 @@ const app = await populate(
       },
       dbConnectionOptions: {type: 'sqljs', synchronize: true},
       logger: new DefaultLogger({level: LogLevel.Warn}),
+      catalogOptions: {productVariantBuyerPriceStrategy: new BuyerPriceStrategy()},
+      orderOptions: {orderInterceptors: [keepThreeLamps]},
       paymentOptions: {paymentMethodHandlers: [dummyPaymentHandler]},
       plugins: [DefaultSearchPlugin.init({indexStockStatus: true})],
-    }),
+    });
+    await createMarkets(instance);
+    return instance;
+  },
   initialData,
   fileURLToPath(new URL('./products.csv', import.meta.url)),
 );
 await app.get(JobQueueService).start();
+await setPrices();
+app.get(EventBus).ofType(PasswordResetEvent).subscribe(({user}) => {
+  passwordResetTokens.set(user.identifier, user.getNativeAuthenticationMethod().passwordResetToken);
+});
 
 // The import fills the search index in background jobs, so wait until it
 // holds products with their collections
@@ -67,6 +106,14 @@ while (!(await isSearchReady())) {
   await new Promise(resolve => setTimeout(resolve, 500));
 }
 console.log(`Test server ready on ${shopApi}`);
+
+/** A customer needs no verification to sign in here, so there is a token only on request. */
+async function createVerificationToken(email) {
+  const ctx = await app.get(RequestContextService).create({apiType: 'admin'});
+  const userService = app.get(UserService);
+  const user = await userService.setVerificationToken(ctx, await userService.getUserByEmailAddress(ctx, email, 'customer'));
+  return user.getNativeAuthenticationMethod().verificationToken;
+}
 
 async function isSearchReady() {
   const response = await fetch(shopApi, {
@@ -82,4 +129,43 @@ async function isSearchReady() {
   });
   const {all, electronics, home} = (await response.json()).data;
   return all.totalItems === 3 && electronics.totalItems === 2 && home.totalItems === 1;
+}
+
+/**
+ * The default Market `eu` sells in EUR to Austria and Germany. With several Markets, `uk` sells in GBP to the
+ * United Kingdom, and `fr` in EUR to France.
+ */
+async function createMarkets(instance) {
+  const ctx = await instance.get(RequestContextService).create({apiType: 'admin'});
+  await seedSharedBaseData(ctx, instance);
+  // Without a code it sets up the default Market
+  await seedMarketRegion(ctx, instance, {preset: 'eu', options: {country: 'AT'}, countries: ['AT', 'DE']});
+  await instance.get(MarketService).update(ctx, {id: ctx.market.id, code: 'eu'});
+  if (!severalMarkets) return;
+  await seedMarketRegion(ctx, instance, {marketCode: 'uk', preset: 'uk'});
+  await seedMarketRegion(ctx, instance, {marketCode: 'fr', preset: 'eu', options: {country: 'FR'}, countries: ['FR']});
+}
+
+/** The Desk Lamp has no price in GBP, so it is not sold in `uk`. */
+async function setPrices() {
+  const ctx = await app.get(RequestContextService).create({apiType: 'admin'});
+  const prices = {
+    L13: {EUR: 155880, GBP: 131880},
+    L15: {EUR: 167880, GBP: 143880},
+    H1: {EUR: 11880, GBP: 10680},
+    D1: {EUR: 5400},
+  };
+  const currencies = severalMarkets ? ['EUR', 'GBP'] : ['EUR'];
+  const variantService = app.get(ProductVariantService);
+  const variants = (await variantService.findAll(ctx)).items;
+  await variantService.update(
+    ctx,
+    variants.map(({id, sku}) => ({
+      id,
+      prices: currencies
+        .filter(currencyCode => prices[sku][currencyCode])
+        .map(currencyCode => ({currencyCode, price: prices[sku][currencyCode]})),
+    })),
+  );
+  await app.get(SearchService).reindex(ctx);
 }

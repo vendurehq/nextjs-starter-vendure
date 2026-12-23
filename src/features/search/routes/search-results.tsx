@@ -5,6 +5,7 @@ import {ProductGridSkeleton} from '@/features/products/product-grid-skeleton';
 import {ProductGrid} from '@/features/products/product-grid';
 import {buildSearchInput, getCurrentPage} from "@/features/search/search-helpers";
 import {query} from "@/platform/vendure/api";
+import {getMarketCode} from '@/platform/vendure/market';
 import {SearchProductsQuery} from '@/features/search/graphql';
 
 interface SearchResultsProps {
@@ -17,10 +18,11 @@ export async function SearchResults({searchParams}: SearchResultsProps) {
     const searchParamsResolved = await searchParams;
     const locale = await getRouteLocale();
     const page = getCurrentPage(searchParamsResolved);
+    const marketCode = await getMarketCode();
 
     const productDataPromise = query(SearchProductsQuery, {
         input: buildSearchInput({searchParams: searchParamsResolved})
-    }, {languageCode: locale});
+    }, {languageCode: locale, marketCode});
 
 
     return (

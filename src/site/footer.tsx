@@ -1,6 +1,8 @@
 import {getRouteLocale} from '@/platform/i18n/server';
 import {cacheLife, cacheTag} from 'next/cache';
+import {getMarketCode} from '@/platform/vendure/market';
 import {getTopCollections} from '@/features/collections/data';
+import {Suspense} from "react";
 import Image from "next/image";
 import {NavigationLink} from '@/site/navigation/navigation-link';
 import {getTranslations} from 'next-intl/server';
@@ -22,7 +24,36 @@ async function Copyright() {
     )
 }
 
-export async function Footer() {
+/** The categories follow the Market, which may come from a cookie. The rest is cached for everyone. */
+export function Footer() {
+    return (
+        <CachedFooter>
+            <FooterCollections/>
+        </CachedFooter>
+    );
+}
+
+async function FooterCollections() {
+    const locale = await getRouteLocale();
+    const collections = await getTopCollections(locale, await getMarketCode());
+
+    return (
+        <>
+            {collections.map((collection) => (
+                <li key={collection.id}>
+                    <NavigationLink
+                        href={`/collection/${collection.slug}`}
+                        className="hover:text-foreground transition-colors"
+                    >
+                        {collection.name}
+                    </NavigationLink>
+                </li>
+            ))}
+        </>
+    );
+}
+
+async function CachedFooter({children}: {children: React.ReactNode}) {
     'use cache'
     cacheLife('days');
 
@@ -30,7 +61,6 @@ export async function Footer() {
     cacheTag(`footer-${locale}`);
 
     const t = await getTranslations({locale, namespace: 'Footer'});
-    const collections = await getTopCollections(locale);
 
     return (
         <footer className="border-t border-border mt-auto">
@@ -48,16 +78,9 @@ export async function Footer() {
                     <div>
                         <p className="text-sm font-semibold mb-4">{t('categories')}</p>
                         <ul className="space-y-2 text-sm text-muted-foreground">
-                            {collections.map((collection) => (
-                                <li key={collection.id}>
-                                    <NavigationLink
-                                        href={`/collection/${collection.slug}`}
-                                        className="hover:text-foreground transition-colors"
-                                    >
-                                        {collection.name}
-                                    </NavigationLink>
-                                </li>
-                            ))}
+                            <Suspense>
+                                {children}
+                            </Suspense>
                         </ul>
                     </div>
 

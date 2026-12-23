@@ -1,0 +1,17 @@
+{
+  "Markets": {
+    "choose": "Region wählen",
+    "changed": "Region geändert: {market}.",
+    "cartMoved": "Ihr Warenkorb hat jetzt die Preise dieser Region: {market}.",
+    "addressRemoved": "Wir haben die Lieferadresse entfernt, weil wir aus dieser Region nicht dorthin liefern: {market}.",
+    "reopened": "Ihre Bestellung wartet nicht mehr auf die Zahlung. Bitte schließen Sie den Kauf erneut ab.",
+    "notAvailable": "Diese Region ist nicht mehr verfügbar.",
+    "failed": "Die Region konnte nicht geändert werden. Bitte versuchen Sie es erneut.",
+    "unavailableTitle": "Einige Artikel sind in dieser Region nicht erhältlich: {market}",
+    "unavailableDescription": "Wenn Sie die Region ändern, werden diese Artikel aus Ihrem Warenkorb entfernt:",
+    "stay": "Region behalten",
+    "removeAndSwitch": "Entfernen und Region ändern",
+    "cartInOtherMarket": "Ihr Warenkorb hat die Preise einer anderen Region.",
+    "moveCart": "Preise dieser Region verwenden: {market}"
+  }
+}

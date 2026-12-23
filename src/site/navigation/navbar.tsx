@@ -5,6 +5,7 @@ import {NavbarCart} from '@/site/navigation/navbar/navbar-cart';
 import {NavbarUser} from '@/site/navigation/navbar/navbar-user';
 import {ThemeSwitcher} from '@/site/navigation/navbar/theme-switcher';
 import {LanguagePicker} from '@/site/navigation/navbar/language-picker';
+import {MarketPicker} from '@/features/markets/market-picker';
 import {MobileNavWrapper} from '@/site/navigation/navbar/mobile-nav-wrapper';
 import {Suspense} from "react";
 import {SearchInput} from '@/site/navigation/search-input';
@@ -35,6 +36,9 @@ export function Navbar() {
                                 <SearchInput/>
                             </Suspense>
                         </div>
+                        <Suspense>
+                            <MarketPicker className="hidden md:inline-flex" />
+                        </Suspense>
                         <Suspense>
                             <LanguagePicker />
                         </Suspense>

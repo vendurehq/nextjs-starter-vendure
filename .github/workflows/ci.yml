@@ -41,5 +41,36 @@ jobs:
         run: |
           npm start -- --port 3001 &
           .github/test-server/check-storefront.sh http://localhost:3001
+          cd .github/test-server
+          npx playwright install --with-deps chromium
+          npm test
         env:
           VENDURE_SHOP_API_URL: http://localhost:3000/shop-api
+
+  several-markets:
+    runs-on: ubuntu-latest
+    env:
+      SEVERAL_MARKETS: 'true'
+      VENDURE_SHOP_API_URL: http://localhost:3000/shop-api
+      REVALIDATION_SECRET: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start the Vendure 4 test server with several Markets
+        run: |
+          npm ci
+          npm start > server.log 2>&1 &
+          timeout 90 bash -c 'until grep -q "Test server ready" server.log; do sleep 1; done' || { cat server.log; exit 1; }
+        working-directory: .github/test-server
+      - run: npm run build
+      - name: Check the built storefront against the test server
+        run: |
+          npm start -- --port 3001 &
+          .github/test-server/check-storefront.sh http://localhost:3001
+          cd .github/test-server
+          npx playwright install --with-deps chromium
+          npm test

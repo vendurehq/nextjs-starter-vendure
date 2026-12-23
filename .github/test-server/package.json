@@ -4,10 +4,14 @@
   "description": "In-memory Vendure 4 server with a few products, for CI and local checks of the storefront",
   "type": "module",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "playwright test"
   },
   "dependencies": {
-    "@vendure/core": "4.0.0-major-202612220220",
+    "@vendure/core": "4.0.0-major-202612230218",
     "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
   }
 }

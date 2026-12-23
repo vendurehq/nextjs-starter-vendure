@@ -2,7 +2,7 @@
 
 import {mutate} from '@/platform/vendure/api';
 import {LoginMutation} from '@/features/authentication/graphql';
-import {setAuthToken} from '@/platform/vendure/auth-token';
+import {completeSignIn} from '@/features/authentication/complete-sign-in';
 import {redirect} from '@/platform/i18n/navigation';
 import {revalidatePath} from "next/cache";
 import {getLocale, getTranslations} from 'next-intl/server';
@@ -27,10 +27,7 @@ export async function loginAction(prevState: { error?: string } | undefined, for
         return { error: t('invalidCredentials') };
     }
 
-    // Store the token in a cookie if returned
-    if (result.token) {
-        await setAuthToken(result.token);
-    }
+    await completeSignIn(result.token);
 
     const locale = await getLocale();
     revalidatePath(`/${locale}`, 'layout');
