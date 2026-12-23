@@ -25,3 +25,9 @@ export function getDisplayOptionGroups(product: ProductDetail): ProductDetail['o
         }))
         .filter((group) => group.options.length > 0);
 }
+
+/** Lowest variant price, or null when no variant has a price. */
+export function getLowestVariantPrice(variants: ReadonlyArray<{priceWithTax?: number | null}>): number | null {
+    const prices = variants.flatMap((variant) => variant.priceWithTax ?? []);
+    return prices.length > 0 ? Math.min(...prices) : null;
+}

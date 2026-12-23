@@ -11,6 +11,7 @@ import {ShoppingCart, CheckCircle2} from 'lucide-react';
 import {addToCart} from '@/features/products/add-to-cart';
 import {toast} from 'sonner';
 import {Price} from '@/features/pricing/price';
+import {getLowestVariantPrice} from '@/features/products/product-options';
 import {useTranslations} from 'next-intl';
 
 interface ProductInfoProps {
@@ -127,15 +128,20 @@ export function ProductInfo({product, selectedOptions, onSelectedOptionsChange}:
         OUT_OF_STOCK: t('outOfStock'),
     };
     const notPurchasableLabel = reasonLabels[selectedVariant?.purchasable.reason ?? 'UNAVAILABLE'];
+    // The price of the chosen variant, or the lowest one until the customer chooses.
+    const price = selectedVariant ? selectedVariant.priceWithTax : getLowestVariantPrice(product.variants);
+    // All variants of one response share the currency of the Market.
+    const currencyCode = product.variants[0]?.currencyCode;
 
     return (
         <div className="space-y-6">
             {/* Product Title & Price */}
             <div className="space-y-2">
                 <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{product.name}</h1>
-                {selectedVariant?.priceWithTax != null && (
+                {price != null && (
                     <p className="text-2xl md:text-3xl text-muted-foreground font-semibold mt-3">
-                        <Price value={selectedVariant.priceWithTax} currencyCode={selectedVariant.currencyCode}/>
+                        {!selectedVariant && <>{t('from')}{' '}</>}
+                        <Price value={price} currencyCode={currencyCode}/>
                     </p>
                 )}
             </div>

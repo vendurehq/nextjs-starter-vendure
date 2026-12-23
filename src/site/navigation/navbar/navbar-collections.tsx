@@ -4,10 +4,10 @@ import {cacheLife, cacheTag} from 'next/cache';
 import {getTopCollections} from '@/features/collections/data';
 import {
     NavigationMenu,
-    NavigationMenuList,
     NavigationMenuItem,
 } from '@/components/ui/navigation-menu';
 import {NavbarLink} from '@/site/navigation/navbar/navbar-link';
+import {CollectionList} from '@/site/navigation/navbar/collection-list';
 
 export async function NavbarCollections() {
     return <CachedNavbarCollections marketCode={await getMarketCode()} />;
@@ -25,8 +25,8 @@ async function CachedNavbarCollections({marketCode}: {marketCode: string | undef
     const collections = await getTopCollections(locale, marketCode);
 
     return (
-        <NavigationMenu>
-            <NavigationMenuList>
+        <NavigationMenu className="min-w-0 max-w-full">
+            <CollectionList>
                 {collections.map((collection) => (
                     <NavigationMenuItem key={collection.slug}>
                         <NavbarLink href={`/collection/${collection.slug}`}>
@@ -34,7 +34,7 @@ async function CachedNavbarCollections({marketCode}: {marketCode: string | undef
                         </NavbarLink>
                     </NavigationMenuItem>
                 ))}
-            </NavigationMenuList>
+            </CollectionList>
         </NavigationMenu>
     );
 }

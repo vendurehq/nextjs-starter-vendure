@@ -25,7 +25,8 @@ export function LanguagePicker() {
         <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-1.5" />}>
                 <Globe className="size-4" />
-                <span>{localeNames[locale as keyof typeof localeNames] ?? locale.toUpperCase()}</span>
+                <span className="max-xl:sr-only">{localeNames[locale as keyof typeof localeNames] ?? locale.toUpperCase()}</span>
+                <span aria-hidden="true" className="xl:hidden">{locale.toUpperCase()}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {routing.locales.map((loc) => (

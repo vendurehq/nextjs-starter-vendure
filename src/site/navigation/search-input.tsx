@@ -32,7 +32,7 @@ export function SearchInput() {
             <Input
                 type="search"
                 placeholder={t('searchProducts')}
-                className="pl-9 w-64 bg-transparent"
+                className="pl-9 w-32 xl:w-40 2xl:w-64 text-ellipsis bg-transparent"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 disabled={isPending}
