@@ -8,8 +8,6 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    env:
-      REVALIDATION_SECRET: test
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,6 +45,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm test
         env:
+          REVALIDATION_SECRET: test
           VENDURE_SHOP_API_URL: http://localhost:3000/shop-api
 
   several-markets:
