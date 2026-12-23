@@ -109,6 +109,7 @@ async function registerCustomer() {
   const shipToUnitedKingdom = () => send(`mutation { setOrderShippingAddress(input: {${address.replace('"DE"', '"GB"')}}) { __typename } }`);
   const shipToGermany = () => send(`mutation { setOrderShippingAddress(input: {${address}}) { __typename } }`);
   const saveGermanAddress = () => send(`mutation { createCustomerAddress(input: {${address}, defaultShippingAddress: true}) { id } }`);
+  const emptyCart = () => send('mutation { removeAllOrderLines { __typename } }');
   const arrangePayment = async () => {
     const {data} = await send('{ eligibleShippingMethods { id } }');
     await send(`mutation { setOrderShippingMethod(shippingMethods: [{shippingMethodId: "${data.eligibleShippingMethods[0].id}"}]) { __typename } }`);
@@ -118,22 +119,34 @@ async function registerCustomer() {
   const getCart = async () => (await send('{ activeOrder { state market { code } shippingAddress { countryCode } } }')).data.activeOrder;
   /** Gives the browser the session of the customer, without the sign-in of the storefront. */
   const openSession = (page, baseURL) => page.context().addCookies([{name: 'vendure-auth-token', value: token, url: baseURL}]);
-  return {email, password, addToCart, shipToGermany, shipToUnitedKingdom, saveGermanAddress, arrangePayment, getCart, openSession};
+  return {email, password, addToCart, emptyCart, shipToGermany, shipToUnitedKingdom, saveGermanAddress, arrangePayment, getCart, openSession};
 }
 
 const chooseMarketByCookie = (page, market, baseURL) => page.context().addCookies([{name: 'vendure-market', value: market.code, url: baseURL}]);
 
 const getToken = async (route, email) => (await fetch(shopApi.replace('shop-api', `${route}?email=${email}`))).text();
 
+/** Sends a form until the page changes, because a storefront may limit the sign-ins of a minute. */
+const submit = (page, url, fill) => expect(async () => {
+  await fill();
+  await page.keyboard.press('Enter');
+  await expect(page).not.toHaveURL(url);
+}).toPass({intervals: [5000]});
+
+const submitSignIn = (page, {email, password}) => submit(page, /sign-in/, async () => {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', {exact: true}).fill(password);
+});
+
 async function resetPassword(page, {email}) {
   await graphql(shopApi, `mutation { requestPasswordReset(emailAddress: "${email}") { __typename } }`);
   let token;
   await expect.poll(async () => (token = await getToken('password-reset-token', email))).not.toBe('');
   await open(page, `/en/reset-password?token=${token}`);
-  await page.getByLabel('New Password', {exact: true}).fill('another-1234');
-  await page.getByLabel('Confirm Password', {exact: true}).fill('another-1234');
-  await page.keyboard.press('Enter');
-  await expect(page).not.toHaveURL(/reset-password/);
+  await submit(page, /reset-password/, async () => {
+    await page.getByLabel('New Password', {exact: true}).fill('another-1234');
+    await page.getByLabel('Confirm Password', {exact: true}).fill('another-1234');
+  });
 }
 
 /** The cart in the session of the browser. A password reset ends all other sessions of the customer. */
@@ -148,11 +161,13 @@ async function verifyEmail(page, {email}) {
   await expect(page.getByRole('heading', {level: 1})).toContainText(/verified/i);
 }
 
+const expectChosenMarket = (page, market) => expect
+  .poll(async () => (await page.context().cookies()).find(({name}) => name === 'vendure-market')?.value)
+  .toBe(market?.code);
+
 async function signIn(page, {email, password}, path) {
   await open(page, `/en/sign-in?redirectTo=${path}`);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', {exact: true}).fill(password);
-  await page.keyboard.press('Enter');
+  await submitSignIn(page, {email, password});
   await expect(page).toHaveURL(new RegExp(`/en${path}`));
 }
 
@@ -384,10 +399,8 @@ test.describe('with several Markets', () => {
       await open(page, '/en/product/headphones');
       await expectText(page, eu.price);
       await page.getByText('Sign in', {exact: true}).first().click();
-      await page.getByLabel('Email').fill(customer.email);
-      await page.getByLabel('Password', {exact: true}).fill(customer.password);
-      await page.keyboard.press('Enter');
-      await expect(page).not.toHaveURL(/sign-in/);
+      await expect(page).toHaveURL(/sign-in/);
+      await submitSignIn(page, customer);
       await expect(picker(page)).toContainText(uk.label);
       expect(await customer.getCart()).toEqual({state: 'ArrangingPayment', market: {code: 'uk'}, shippingAddress: {countryCode: 'GB'}});
       await page.goBack();
@@ -399,12 +412,28 @@ test.describe('with several Markets', () => {
     });
   }
 
+  test('does not take over the Market of an empty cart', async ({page}) => {
+    const customer = await registerCustomer();
+    await customer.addToCart('headphones', 'uk');
+    await customer.emptyCart();
+    await signIn(page, customer, '/product/headphones');
+    await expect(picker(page)).toContainText(eu.label);
+    await expectText(page, eu.price);
+    await expectChosenMarket(page, undefined);
+    await expect(page.getByText('Your cart now has')).toHaveCount(0);
+    // The next item has the prices which the storefront shows
+    await addToCart(page, 'headphones');
+    await open(page, '/en/cart');
+    await expectText(page, eu.price);
+    await expectNoText(page, uk.symbol);
+  });
+
   test('the current Market is a choice too, if the customer chooses it', async ({page}) => {
     const customer = await registerCustomer();
     await customer.addToCart('headphones', 'uk');
     await open(page, '/en');
     await chooseMarket(page, eu);
-    await expect.poll(async () => (await page.context().cookies()).find(({name}) => name === 'vendure-market')?.value).toBe('eu');
+    await expectChosenMarket(page, eu);
     await signIn(page, customer, '/cart');
     await expect(page.getByText('Your cart now has the prices of EU.')).toBeVisible();
     await expectText(page, eu.price);
@@ -521,9 +550,9 @@ test.describe('with several Markets', () => {
     await customer.arrangePayment();
     await customer.openSession(page, baseURL);
     await open(page, '/en/checkout');
-    const answer = page.waitForResponse(response => response.request().method() === 'POST');
     await chooseMarket(page, eu);
-    await (await answer).finished();
+    // The choice is kept, also if it is the current Market
+    await expectChosenMarket(page, eu);
     await expect(picker(page)).toBeEnabled();
     // A redirect or a message would follow at once
     await page.waitForTimeout(500);

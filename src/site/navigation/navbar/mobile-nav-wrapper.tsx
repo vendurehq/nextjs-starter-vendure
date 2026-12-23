@@ -19,7 +19,7 @@ async function CachedMobileNav({marketCode, marketPicker}: {
 
     const locale = await getRouteLocale();
     cacheTag(`mobile-nav-${locale}`);
-    // A removed Market has the collections of the default one until the list of Markets is read again
+    // A removed Market has the collections of the default one until this tag is revalidated
     cacheTag('markets');
 
     const collections = await getTopCollections(locale, marketCode);

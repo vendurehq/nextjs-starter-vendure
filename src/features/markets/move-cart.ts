@@ -18,10 +18,11 @@ export interface MoveCartResult {
     message?: string;
 }
 
-/** The Market of the cart. Undefined without a cart. */
+/** The Market of the cart. Undefined if there is no cart, or it is empty: that one has no prices to keep. */
 export async function getCartMarketCode(): Promise<string | undefined> {
     if (!(await getAuthToken())) return undefined;
-    return (await query(GetCartToMoveQuery, undefined, {useAuthToken: true})).data.activeOrder?.market?.code;
+    const cart = (await query(GetCartToMoveQuery, undefined, {useAuthToken: true})).data.activeOrder;
+    return cart?.lines.length ? cart.market?.code : undefined;
 }
 
 /**
