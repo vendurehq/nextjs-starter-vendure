@@ -2,8 +2,9 @@
   "Markets": {
     "choose": "Region wählen",
     "changed": "Region geändert: {market}.",
-    "changedCart": "Region geändert: {market}. Ihr Warenkorb hat jetzt die Preise dieser Region.",
-    "changedCartAddress": "Region geändert: {market}. Ihr Warenkorb hat jetzt die Preise dieser Region. Wir haben die Lieferadresse entfernt, weil wir aus dieser Region nicht dorthin liefern.",
+    "cartMoved": "Ihr Warenkorb hat jetzt die Preise dieser Region: {market}.",
+    "addressRemoved": "Wir haben die Lieferadresse entfernt, weil wir aus dieser Region nicht dorthin liefern: {market}.",
+    "reopened": "Ihre Bestellung wartet nicht mehr auf die Zahlung. Bitte schließen Sie den Kauf erneut ab.",
     "notAvailable": "Diese Region ist nicht mehr verfügbar.",
     "failed": "Die Region konnte nicht geändert werden. Bitte versuchen Sie es erneut.",
     "unavailableTitle": "Einige Artikel sind in dieser Region nicht erhältlich: {market}",

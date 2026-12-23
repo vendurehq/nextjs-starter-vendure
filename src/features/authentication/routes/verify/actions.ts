@@ -2,7 +2,7 @@
 
 import {mutate} from '@/platform/vendure/api';
 import {VerifyCustomerAccountMutation} from '@/features/authentication/graphql';
-import {setAuthToken} from '@/platform/vendure/auth-token';
+import {completeSignIn} from '@/features/authentication/complete-sign-in';
 import {getTranslations} from 'next-intl/server';
 
 export async function verifyAccountAction(token: string, password?: string) {
@@ -24,10 +24,7 @@ export async function verifyAccountAction(token: string, password?: string) {
             return {error: verifyResult.message};
         }
 
-        // Store the token in a cookie if returned
-        if (result.token) {
-            await setAuthToken(result.token);
-        }
+        await completeSignIn(result.token);
 
         return {success: true};
     } catch {

@@ -3,6 +3,7 @@ import {getRouteLocale} from "@/platform/i18n/server";
 import {cacheLife, cacheTag} from "next/cache";
 import {query} from "@/platform/vendure/api";
 import {getMarketCode} from '@/platform/vendure/market';
+import {getTopCollections} from '@/features/collections/data';
 import {GetCollectionProductsQuery} from '@/features/collections/graphql';
 import { Link } from '@/platform/i18n/navigation';
 import {ArrowRight} from "lucide-react";
@@ -21,6 +22,7 @@ function getAssetOrigin(preview?: string) {
     }
 }
 
+/** The products of the first top-level collection. To feature another one, set its slug here. */
 async function getFeaturedCollectionProducts(marketCode: string | undefined) {
     'use cache'
     cacheLife('days')
@@ -29,12 +31,13 @@ async function getFeaturedCollectionProducts(marketCode: string | undefined) {
     cacheTag(`featured-${locale}`);
     cacheTag('products');
 
-    // Fetch featured products from a specific collection
-    // Replace 'featured' with your actual collection slug
+    const [collection] = await getTopCollections(locale, marketCode);
+    if (!collection) return [];
+
     const result = await query(GetCollectionProductsQuery, {
-        slug: "electronics",
+        slug: collection.slug,
         input: {
-            collectionSlug: "electronics",
+            collectionSlug: collection.slug,
             take: 12,
             skip: 0,
             groupByProduct: true
@@ -49,6 +52,8 @@ export async function FeaturedProducts() {
     const locale = await getRouteLocale();
     const t = await getTranslations({locale, namespace: 'Product'});
     const products = await getFeaturedCollectionProducts(await getMarketCode());
+    if (!products.length) return null;
+
     const firstProduct = products[0]
         ? readFragment(ProductCardFragment, products[0])
         : undefined;

@@ -60,7 +60,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Start the Vendure 4 test server with two Markets
+      - name: Start the Vendure 4 test server with several Markets
         run: |
           npm ci
           npm start > server.log 2>&1 &

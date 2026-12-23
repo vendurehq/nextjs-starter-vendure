@@ -7,10 +7,10 @@ import {GetCustomerAddressesQuery} from '@/features/account/graphql';
 import {redirect} from '@/platform/i18n/navigation';
 import CheckoutFlow from './checkout-flow';
 import {CheckoutProvider} from './checkout-provider';
-import {getMarketCode} from '@/platform/vendure/market';
 import {noIndexRobots} from '@/config/metadata';
 import {getActiveCustomer} from '@/features/account/customer';
-import {getMarketCountriesCached} from '@/features/checkout/countries';
+import {filterMarketCountries, getAvailableCountriesCached} from '@/features/checkout/countries';
+import {CartMarketNotice} from '@/features/markets/cart-market-notice';
 
 export async function generateMetadata(): Promise<Metadata> {
     const locale = await getRouteLocale();
@@ -33,7 +33,7 @@ export default async function CheckoutPage() {
             isGuest
                 ? Promise.resolve({ data: { activeCustomer: null } })
                 : query(GetCustomerAddressesQuery, {}, {useAuthToken: true}),
-            getMarketCountriesCached(locale, await getMarketCode()),
+            getAvailableCountriesCached(locale),
             query(GetEligibleShippingMethodsQuery, {}, {useAuthToken: true}),
             query(GetEligiblePaymentMethodsQuery, {}, {useAuthToken: true}),
         ]);
@@ -56,10 +56,11 @@ export default async function CheckoutPage() {
     return (
         <div className="container mx-auto px-4 py-8">
             <h1 className="text-3xl font-bold mb-8">{t('pageTitle')}</h1>
+            <CartMarketNotice cartMarketCode={activeOrder.market?.code}/>
             <CheckoutProvider
                 order={activeOrder}
                 addresses={addresses}
-                countries={countries}
+                countries={filterMarketCountries(countries, activeOrder.market)}
                 shippingMethods={shippingMethods}
                 paymentMethods={paymentMethods}
                 isGuest={isGuest}

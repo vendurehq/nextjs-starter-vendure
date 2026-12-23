@@ -5,6 +5,9 @@ export const GetCartToMoveQuery = graphql(`
         activeOrder {
             id
             state
+            market {
+                code
+            }
             lines {
                 id
                 productVariant {
@@ -30,6 +33,9 @@ export const SetOrderMarketMutation = graphql(`
                 lines {
                     orderLineId
                 }
+            }
+            ... on OrderInterceptorError {
+                interceptorError
             }
             ... on ErrorResult {
                 errorCode

@@ -8,8 +8,9 @@ const shopApi = process.env.VENDURE_SHOP_API_URL ?? 'http://localhost:3000/shop-
 const adminApi = shopApi.replace('shop-api', 'admin-api');
 const severalMarkets = process.env.SEVERAL_MARKETS === 'true';
 
-const eu = {code: 'eu', label: 'EU (EUR)', name: 'EU', symbol: '€', price: '€118.80', country: 'Germany', countries: ['Austria', 'Germany']};
-const uk = {code: 'uk', label: 'United Kingdom (GBP)', name: 'United Kingdom', symbol: '£', price: '£106.80', country: 'United Kingdom', countries: ['United Kingdom']};
+const eu = {code: 'eu', label: 'EU (EUR)', name: 'EU', symbol: '€', price: '€118.80', total: '€123.80', country: 'Austria', countries: ['Austria', 'Germany']};
+const uk = {code: 'uk', label: 'United Kingdom (GBP)', name: 'United Kingdom', symbol: '£', price: '£106.80', total: '£111.80', country: 'United Kingdom', countries: ['United Kingdom']};
+const fr = {code: 'fr', label: 'France (EUR)', name: 'France', symbol: '€', price: '€118.80', total: '€123.80', country: 'France', countries: ['France']};
 
 /** Without the pages which the browser keeps, hidden, for the back button. */
 const expectText = (page, text) => expect(page.locator('body')).toContainText(text, {useInnerText: true});
@@ -70,9 +71,9 @@ async function placeOrder(page, country) {
 async function fillOtherSteps(page, country) {
   const countries = await fillAddress(page, country);
   await page.getByRole('button', {name: 'Continue', exact: true}).click();
-  await page.getByText('Standard Shipping').click();
+  await page.getByText('Flat rate').click();
   await page.getByRole('button', {name: 'Continue to payment'}).click();
-  await page.getByText('Standard Payment').click();
+  await page.getByText('Test payment').click();
   await page.getByRole('button', {name: 'Continue to review'}).click();
   await page.getByRole('button', {name: 'Place Order', exact: true}).click();
   await expect(page).toHaveURL(/\/order-confirmation\//);
@@ -95,16 +96,31 @@ async function registerCustomer() {
   const password = 'test1234';
   await graphql(shopApi, `mutation { registerCustomerAccount(input: {emailAddress: "${email}", password: "${password}"}) { __typename } }`);
   const login = await graphql(shopApi, `mutation { login(username: "${email}", password: "${password}") { __typename } }`);
-  const session = {Authorization: `Bearer ${login.headers.get('vendure-auth-token')}`};
+  const token = login.headers.get('vendure-auth-token');
+  const session = {Authorization: `Bearer ${token}`};
   const send = (query, headers) => graphql(shopApi, query, {...session, ...headers});
-  const addToCart = async (slug, marketCode) => {
+  const addToCart = async (slug, marketCode, quantity = 1) => {
     const {data} = await send(`{ product(slug: "${slug}") { variants { id } } }`);
-    const mutation = `mutation { addItemToOrder(productVariantId: "${data.product.variants[0].id}", quantity: 1) { __typename } }`;
+    const mutation = `mutation { addItemToOrder(productVariantId: "${data.product.variants[0].id}", quantity: ${quantity}) { __typename } }`;
     const result = await send(mutation, {'vendure-market': marketCode});
     expect(result.data.addItemToOrder.__typename).toBe('Order');
   };
-  return {email, password, send, addToCart};
+  const address = 'fullName: "Grace Hopper", streetLine1: "1 Main Street", city: "Town", postalCode: "12345", countryCode: "DE"';
+  const shipToGermany = () => send(`mutation { setOrderShippingAddress(input: {${address}}) { __typename } }`);
+  const saveGermanAddress = () => send(`mutation { createCustomerAddress(input: {${address}, defaultShippingAddress: true}) { id } }`);
+  const arrangePayment = async () => {
+    const {data} = await send('{ eligibleShippingMethods { id } }');
+    await send(`mutation { setOrderShippingMethod(shippingMethods: [{shippingMethodId: "${data.eligibleShippingMethods[0].id}"}]) { __typename } }`);
+    const result = await send('mutation { transitionOrderToState(state: "ArrangingPayment") { __typename ... on ErrorResult { message } } }');
+    expect(result.data.transitionOrderToState).toEqual({__typename: 'Order'});
+  };
+  const getCart = async () => (await send('{ activeOrder { state market { code } shippingAddress { countryCode } } }')).data.activeOrder;
+  /** Gives the browser the session of the customer, without the sign-in of the storefront. */
+  const openSession = (page, baseURL) => page.context().addCookies([{name: 'vendure-auth-token', value: token, url: baseURL}]);
+  return {email, password, addToCart, shipToGermany, saveGermanAddress, arrangePayment, getCart, openSession};
 }
+
+const chooseMarketByCookie = (page, market, baseURL) => page.context().addCookies([{name: 'vendure-market', value: market.code, url: baseURL}]);
 
 async function signIn(page, {email, password}, path) {
   await open(page, `/en/sign-in?redirectTo=${path}`);
@@ -119,20 +135,20 @@ test.describe('with one Market', () => {
 
   test('has no picker', async ({page}) => {
     await open(page, '/en/product/headphones');
-    await expectText(page, '$118.80');
+    await expectText(page, '€118.80');
     await expect(picker(page)).toHaveCount(0);
   });
 
   test('ignores a Market of an earlier visit', async ({page, context, baseURL}) => {
     await context.addCookies([{name: 'vendure-market', value: 'uk', url: baseURL}]);
     await open(page, '/en/product/headphones');
-    await expectText(page, '$118.80');
+    await expectText(page, '€118.80');
   });
 
   test('places an order', async ({page}) => {
     await addToCart(page, 'headphones');
-    expect(await placeOrder(page, 'Germany')).toEqual(['Austria', 'Germany']);
-    await expectText(page, '$123.80');
+    expect(await placeOrder(page, 'Austria')).toEqual(['Austria', 'Germany']);
+    await expectText(page, '€123.80');
   });
 });
 
@@ -224,7 +240,7 @@ test.describe('with several Markets', () => {
     await expectText(page, eu.price);
   });
 
-  for (const market of [eu, uk]) {
+  for (const market of [eu, uk, fr]) {
     test(`places an order in ${market.name}`, async ({page}) => {
       await open(page, '/en');
       await switchTo(page, market);
@@ -232,7 +248,7 @@ test.describe('with several Markets', () => {
       await expectText(page, market.price);
       expect(await placeOrder(page, market.country)).toEqual(market.countries);
       // With 5.00 for the shipping
-      await expectText(page, market === eu ? '€123.80' : '£111.80');
+      await expectText(page, market.total);
     });
   }
 
@@ -241,7 +257,7 @@ test.describe('with several Markets', () => {
     await open(page, '/en/cart');
     await expectText(page, eu.price);
     await switchTo(page, uk);
-    await expect(page.getByText('Your cart now has the prices of this region.')).toBeVisible();
+    await expect(page.getByText('Region changed to United Kingdom. Your cart now has the prices of United Kingdom.')).toBeVisible();
     await expectText(page, uk.price);
     await expectNoText(page, eu.symbol);
   });
@@ -272,7 +288,7 @@ test.describe('with several Markets', () => {
     await fillContact(page);
     await fillAddress(page, 'Germany');
     await page.getByRole('button', {name: 'Continue', exact: true}).click();
-    await expect(page.getByText('Standard Shipping')).toBeVisible();
+    await expect(page.getByText('Flat rate')).toBeVisible();
 
     await chooseMarket(page, uk);
     await expect(page.getByText('We removed the shipping address')).toBeVisible();
@@ -283,35 +299,126 @@ test.describe('with several Markets', () => {
     expect(await fillOtherSteps(page, uk.country)).toEqual(uk.countries);
   });
 
-  test('moves the cart of an earlier visit at sign-in', async ({page}) => {
+  test('moves the cart of an earlier visit at sign-in, and tells the customer', async ({page}) => {
     const customer = await registerCustomer();
     await customer.addToCart('headphones', 'uk');
     await signIn(page, customer, '/cart');
+    await expect(page.getByText('Your cart now has the prices of EU.')).toBeVisible();
     await expectText(page, eu.price);
     await expectNoText(page, uk.symbol);
+    // Only once
+    await open(page, '/en/cart');
+    await expect(page.getByText('Your cart now has')).toHaveCount(0);
   });
 
-  test('says so if the cart of an earlier visit cannot move', async ({page}) => {
+  test('tells the customer if sign-in removes the shipping address', async ({page, baseURL}) => {
+    const customer = await registerCustomer();
+    await customer.addToCart('headphones', 'eu');
+    await customer.shipToGermany();
+    await chooseMarketByCookie(page, uk, baseURL);
+    await signIn(page, customer, '/cart');
+    await expect(page.getByText('Your cart now has the prices of United Kingdom. We removed the shipping address')).toBeVisible();
+    await expectText(page, uk.price);
+    expect(await customer.getCart()).toEqual({state: 'AddingItems', market: {code: 'uk'}, shippingAddress: {countryCode: null}});
+  });
+
+  test('moves the cart after a password reset, and tells the customer', async ({page, baseURL}) => {
+    const customer = await registerCustomer();
+    await customer.addToCart('headphones', 'eu');
+    await graphql(shopApi, `mutation { requestPasswordReset(emailAddress: "${customer.email}") { __typename } }`);
+    const tokenUrl = shopApi.replace('shop-api', `password-reset-token?email=${customer.email}`);
+    let token;
+    await expect.poll(async () => (token = await (await fetch(tokenUrl)).text())).not.toBe('');
+
+    await chooseMarketByCookie(page, uk, baseURL);
+    await open(page, `/en/reset-password?token=${token}`);
+    await page.getByLabel('New Password', {exact: true}).fill('another-1234');
+    await page.getByLabel('Confirm Password', {exact: true}).fill('another-1234');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Your cart now has the prices of United Kingdom.')).toBeVisible();
+    await open(page, '/en/cart');
+    await expectText(page, uk.price);
+  });
+
+  // `fr` has the same currency as `eu`, so the prices do not show that the cart is in another Market
+  test('says so in the cart and the checkout if the cart of an earlier visit cannot move', async ({page, baseURL}) => {
     const customer = await registerCustomer();
     await customer.addToCart('desk-lamp', 'eu');
-    await open(page, '/en');
-    await switchTo(page, uk);
+    await customer.saveGermanAddress();
+    await chooseMarketByCookie(page, fr, baseURL);
     await signIn(page, customer, '/cart');
     await expectText(page, '€54.00');
-    await expectText(page, 'Your cart has the prices of another region.');
-    await page.getByRole('button', {name: 'Use the prices of United Kingdom'}).click();
-    await expect(page.getByRole('alertdialog').getByRole('listitem')).toHaveText(['Desk Lamp']);
+    for (const path of ['/en/cart', '/en/checkout']) {
+      await open(page, path);
+      await expectText(page, 'Your cart has the prices of another region.');
+      await page.getByRole('button', {name: 'Use the prices of France'}).click();
+      const dialog = page.getByRole('alertdialog');
+      await expect(dialog.getByRole('listitem')).toHaveText(['Desk Lamp']);
+      await dialog.getByRole('button', {name: 'Keep my region'}).click();
+      await expect(dialog).toBeHidden();
+    }
+
+    // The checkout stays open, with the countries of the Market of the cart
+    await page.getByRole('button', {name: 'Add New Address'}).click();
+    await page.getByRole('combobox').click();
+    await expect(page.getByRole('option')).toHaveText(eu.countries);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', {name: 'Continue with selected address'}).click();
+    await expect(page.getByText('Flat rate')).toBeVisible();
+
+    // In the Market of the cart there is nothing to move
+    await switchTo(page, eu);
+    await expect(page.getByText('Region changed to EU.')).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/checkout/);
+    await expectNoText(page, 'Your cart has the prices of another region.');
   });
 
-  test('shows why the server refuses a saved address', async ({page}) => {
+  test('changes nothing if the customer chooses the current Market', async ({page, baseURL}) => {
+    const customer = await registerCustomer();
+    await customer.addToCart('headphones', 'eu');
+    await customer.shipToGermany();
+    await customer.arrangePayment();
+    await customer.openSession(page, baseURL);
+    await open(page, '/en/checkout');
+    const answer = page.waitForResponse(response => response.request().method() === 'POST');
+    await chooseMarket(page, eu);
+    await (await answer).finished();
+    await expect(picker(page)).toBeEnabled();
+    // A redirect or a message would follow at once
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/en\/checkout/);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    expect(await customer.getCart()).toEqual({state: 'ArrangingPayment', market: {code: 'eu'}, shippingAddress: {countryCode: 'DE'}});
+  });
+
+  test('says what has changed if the cart cannot move', async ({page, baseURL}) => {
+    const customer = await registerCustomer();
+    await customer.addToCart('headphones', 'eu');
+    await customer.addToCart('desk-lamp', 'eu', 3);
+    await customer.shipToGermany();
+    await customer.arrangePayment();
+    await customer.openSession(page, baseURL);
+    await open(page, '/en/checkout');
+    await chooseMarket(page, uk);
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Your order no longer waits for the payment.');
+
+    // The server refuses to remove three lamps, after the storefront has removed the address
+    await dialog.getByRole('button', {name: 'Remove and change region'}).click();
+    await expect(page.getByText('A set of three stays in the cart. We removed the shipping address')).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/cart/);
+    await expect(picker(page)).toContainText(eu.label);
+    expect(await customer.getCart()).toEqual({state: 'AddingItems', market: {code: 'eu'}, shippingAddress: {countryCode: null}});
+  });
+
+  test('shows why the server refuses a saved address', async ({page, baseURL}) => {
     const customer = await registerCustomer();
     await customer.addToCart('headphones', 'uk');
-    await customer.send(`mutation {
-      createCustomerAddress(input: {fullName: "Grace Hopper", streetLine1: "1 Main Street", city: "Town", postalCode: "12345", countryCode: "DE", defaultShippingAddress: true}) { id }
-    }`);
-    await open(page, '/en');
-    await switchTo(page, uk);
-    await signIn(page, customer, '/checkout');
+    await customer.saveGermanAddress();
+    await customer.openSession(page, baseURL);
+    await chooseMarketByCookie(page, uk, baseURL);
+    await open(page, '/en/checkout');
     await page.getByRole('button', {name: 'Continue with selected address'}).click();
     await expectText(page, 'We cannot ship this cart to that country.');
   });
@@ -346,15 +453,16 @@ test.describe('with several Markets', () => {
 
     const login = await graphql(adminApi, 'mutation { login(username: "superadmin", password: "superadmin") { __typename } }');
     const session = {Authorization: `Bearer ${login.headers.get('vendure-auth-token')}`};
-    const {data} = await graphql(shopApi, '{ activeScope { salesChannel { id allowedMarkets { id code } } } }');
-    const {id, allowedMarkets} = data.activeScope.salesChannel;
+    const {data} = await graphql(shopApi, '{ activeScope { salesChannel { id } availableMarkets { id code } } }');
+    const {salesChannel, availableMarkets} = data.activeScope;
+    const defaultMarket = availableMarkets[0];
     const allow = markets => graphql(
       adminApi,
-      `mutation { updateSalesChannel(input: {id: "${id}", allowedMarketIds: [${markets.map(m => `"${m.id}"`)}]}) { __typename } }`,
+      `mutation { updateSalesChannel(input: {id: "${salesChannel.id}", defaultMarketId: "${defaultMarket.id}", allowedMarketIds: [${markets.map(m => `"${m.id}"`)}]}) { __typename } }`,
       session,
     );
 
-    await allow(allowedMarkets.filter(({code}) => code === 'eu'));
+    await allow([defaultMarket]);
     try {
       // The storefront still has the old list of Markets. No page of the Laptop in GBP is cached yet.
       await open(page, '/en/product/laptop');
@@ -364,7 +472,8 @@ test.describe('with several Markets', () => {
       await open(page, '/en/cart');
       await expectText(page, '€54.00');
     } finally {
-      await allow(allowedMarkets);
+      // An empty list allows every Market
+      await allow([]);
     }
 
     const response = await request.post('/api/revalidate', {

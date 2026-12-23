@@ -2,6 +2,7 @@
 
 import {use, useEffect, useRef, useState} from 'react';
 import {VerifyResult, type VerifyResultValue} from './verify-result';
+import {useShowCartNotice} from '@/features/markets/cart-notice';
 import {VerifyLoading} from './verify-loading';
 import {verifyAccountAction} from './actions';
 import {Card, CardContent} from '@/components/ui/card';
@@ -16,6 +17,7 @@ interface VerifyContentProps {
 
 export function VerifyContent({searchParams}: VerifyContentProps) {
     const t = useTranslations('Verify');
+    const showCartNotice = useShowCartNotice();
     const params = use(searchParams);
     const token = params.token;
     // Verification tokens are single-use. Cache each request so effect replay
@@ -38,12 +40,14 @@ export function VerifyContent({searchParams}: VerifyContentProps) {
 
         let active = true;
         request.then(result => {
-            if (active) setSettled({token, result});
+            if (!active) return;
+            setSettled({token, result});
+            showCartNotice();
         });
         return () => {
             active = false;
         };
-    }, [token]);
+    }, [token, showCartNotice]);
 
     if (!token) {
         return (

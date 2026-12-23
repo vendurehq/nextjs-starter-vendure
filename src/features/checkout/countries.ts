@@ -1,19 +1,23 @@
 import {cacheLife, cacheTag} from 'next/cache';
 import {query} from '@/platform/vendure/api';
-import {GetMarketCountriesQuery} from './graphql';
+import {GetAvailableCountriesQuery} from './graphql';
 
-/** The countries the Market sells to. */
-export async function getMarketCountriesCached(locale: string, marketCode: string | undefined) {
+/** The countries of every Market. */
+export async function getAvailableCountriesCached(locale: string) {
     'use cache';
     cacheLife('max');
     cacheTag(`countries-${locale}`);
 
-    const result = await query(GetMarketCountriesQuery, undefined, {languageCode: locale, marketCode});
-    const {availableCountries, activeScope} = result.data;
+    const result = await query(GetAvailableCountriesQuery, undefined, {languageCode: locale});
+    return result.data.availableCountries || [];
+}
 
-    // `availableCountries` has those of every Market. A Market without countries sells to all of them.
-    const marketCountries = new Set(activeScope.market.countries.map(country => country.code));
-    return marketCountries.size
-        ? availableCountries.filter(country => marketCountries.has(country.code))
-        : availableCountries;
+/** Keeps the countries that the Market sells to. A Market without countries sells to all of them. */
+export function filterMarketCountries<T extends {code: string}>(
+    countries: T[],
+    market: {countries: Array<{code: string}>} | null,
+): T[] {
+    if (!market?.countries.length) return countries;
+    const codes = new Set(market.countries.map(country => country.code));
+    return countries.filter(country => codes.has(country.code));
 }

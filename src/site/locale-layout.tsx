@@ -4,9 +4,11 @@ import {hasLocale, NextIntlClientProvider} from "next-intl";
 import {Geist, Geist_Mono} from "next/font/google";
 import {getMessages, getTranslations, setRequestLocale} from "next-intl/server";
 import {notFound} from "next/navigation";
+import {Suspense} from "react";
 import {routing} from "@/platform/i18n/routing";
 import {toOgLocale} from "@/platform/i18n/locale-utils";
 import {getRouteLocale} from "@/platform/i18n/server";
+import {CartNoticeToast} from '@/features/markets/cart-notice';
 import {Toaster} from "@/components/ui/sonner";
 import {Navbar} from '@/site/navigation/navbar';
 import {Footer} from "@/site/footer";
@@ -97,6 +99,9 @@ export default async function LocaleLayout({children}: {children: React.ReactNod
                         {children}
                         <Footer/>
                         <Toaster/>
+                        <Suspense>
+                            <CartNoticeToast/>
+                        </Suspense>
                     </ThemeProvider>
                 </NextIntlClientProvider>
             </body>

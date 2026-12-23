@@ -2,8 +2,9 @@
   "Markets": {
     "choose": "Choose your region",
     "changed": "Region changed to {market}.",
-    "changedCart": "Region changed to {market}. Your cart now has the prices of this region.",
-    "changedCartAddress": "Region changed to {market}. Your cart now has the prices of this region. We removed the shipping address, because we do not ship there from this region.",
+    "cartMoved": "Your cart now has the prices of {market}.",
+    "addressRemoved": "We removed the shipping address, because we do not ship there from {market}.",
+    "reopened": "Your order no longer waits for the payment. Please complete the checkout again.",
     "notAvailable": "This region is no longer available.",
     "failed": "The region could not be changed. Please try again.",
     "unavailableTitle": "Some items are not sold in {market}",

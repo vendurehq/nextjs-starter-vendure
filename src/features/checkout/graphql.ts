@@ -14,6 +14,12 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
             total
             totalWithTax
             currencyCode
+            market {
+                code
+                countries {
+                    code
+                }
+            }
             couponCodes
             customer {
                 id
@@ -101,23 +107,6 @@ export const GetEligiblePaymentMethodsQuery = graphql(`
             description
             isEligible
             eligibilityMessage
-        }
-    }
-`);
-
-export const GetMarketCountriesQuery = graphql(`
-    query GetMarketCountries {
-        activeScope {
-            market {
-                countries {
-                    code
-                }
-            }
-        }
-        availableCountries {
-            id
-            code
-            name
         }
     }
 `);

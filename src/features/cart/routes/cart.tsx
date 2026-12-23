@@ -26,7 +26,7 @@ export async function Cart() {
 
     return (
         <>
-            <CartMarketNotice cartCurrencyCode={activeOrder.currencyCode}/>
+            <CartMarketNotice cartMarketCode={activeOrder.market?.code}/>
             <div className="grid lg:grid-cols-3 gap-8">
                 <CartItems activeOrder={activeOrder}/>
 
