@@ -24,7 +24,7 @@ export function Navbar() {
                         <NavigationLink href="/" className="text-xl font-bold">
                             <Image src="/vendure.svg" alt="Vendure" width={40} height={27} className="h-6 w-auto dark:invert" />
                         </NavigationLink>
-                        <nav className="hidden md:flex min-w-0 items-center">
+                        <nav className="hidden md:flex min-w-0 flex-1 items-center">
                             <Suspense>
                                 <NavbarCollections/>
                             </Suspense>

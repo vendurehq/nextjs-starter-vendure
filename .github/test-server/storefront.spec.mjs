@@ -195,6 +195,8 @@ async function revalidateMarkets(request) {
   expect(response.status()).toBe(200);
 }
 
+const moreButton = page => page.locator('header nav').getByRole('button', {name: 'More', exact: true});
+
 test.describe('header', () => {
   // A long name and the longest region name are what fill the header
   const signInWithLongName = async (page, baseURL) => {
@@ -222,32 +224,107 @@ test.describe('header', () => {
     return [...outside, ...overlapping];
   });
 
-  test('keeps its collections in place for the keyboard', async ({page}) => {
-    // Too narrow for all collections
-    await page.setViewportSize({width: 768, height: 800});
-    await open(page, '/en');
-    const items = page.locator('header nav ul > li');
-    // Longer names than the test server has, so that some collections wrap
-    await items.evaluateAll(elements => elements.forEach(element => element.style.minWidth = '150px'));
-    await expect.poll(() => items.evaluateAll(elements => elements.filter(element => element.inert).length)).toBeGreaterThan(0);
-    const hidden = await items.evaluateAll(elements => elements.filter(element => element.offsetTop > elements[0].offsetTop && !element.inert).length);
-    expect(hidden).toBe(0);
-    for (let i = 0; i < 8; i++) await page.keyboard.press('Tab');
-    expect(await page.locator('header nav ul').evaluate(list => list.scrollTop)).toBe(0);
-  });
-
   for (const width of [1024, 1280]) {
     test(`fits a window of ${width} px`, async ({page, baseURL}) => {
       await page.setViewportSize({width, height: 800});
       if (severalMarkets) await chooseMarketByCookie(page, uk, baseURL);
       await open(page, '/en');
       expect(await misplaced(page)).toEqual([]);
+      // The three short collections of the test server all fit
+      await expect(page.locator('header nav a')).toHaveCount(3);
+      await expect(moreButton(page)).toBeHidden();
       await signInWithLongName(page, baseURL);
       await open(page, '/de');
       await expect(page.locator('header')).toContainText('Maximiliane');
       expect(await misplaced(page)).toEqual([]);
     });
   }
+
+  test.describe('with more collections than fit', () => {
+    const names = [
+      'Tapes, adhesives and lubricants',
+      'Fasteners, anchors and fixings',
+      'Personal protective equipment',
+      'Cleaning and janitorial supplies',
+      'Electrical cables and connectors',
+      'Measuring and marking instruments',
+    ];
+    let ids = [];
+    let admin;
+
+    const revalidateCollections = async () => {
+      const response = await fetch(new URL('/api/revalidate', process.env.STOREFRONT_URL ?? 'http://localhost:3001'), {
+        method: 'POST',
+        headers: {Authorization: `Bearer ${process.env.REVALIDATION_SECRET}`},
+        body: JSON.stringify({tags: ['collections', 'navbar-collections']}),
+      });
+      expect(response.status).toBe(200);
+    };
+
+    test.beforeAll(async () => {
+      const login = await graphql(adminApi, 'mutation { login(username: "superadmin", password: "superadmin") { __typename } }');
+      admin = {Authorization: `Bearer ${login.headers.get('vendure-auth-token')}`};
+      for (const name of names) {
+        const slug = name.toLowerCase().replace(/[^a-z]+/g, '-');
+        const {data} = await graphql(adminApi, `mutation { createCollection(input: {filters: [], translations: [{languageCode: en, name: "${name}", slug: "${slug}", description: ""}]}) { id } }`, admin);
+        ids.push(data.createCollection.id);
+      }
+      await revalidateCollections();
+    });
+
+    test.afterAll(async () => {
+      for (const id of ids) await graphql(adminApi, `mutation { deleteCollection(id: "${id}") { result } }`, admin);
+      await revalidateCollections();
+    });
+
+    for (const width of [1024, 1280]) {
+      test(`offers the others in a menu at ${width} px`, async ({page}) => {
+        await page.setViewportSize({width, height: 800});
+        await open(page, '/en');
+        const more = moreButton(page);
+        await expect(more).toBeVisible();
+        expect(await misplaced(page)).toEqual([]);
+
+        // Every collection is in the header or in the menu, once
+        const inHeader = await page.locator('header nav a:visible').allTextContents();
+        await more.focus();
+        await page.keyboard.press('Enter');
+        const items = page.getByRole('menuitem');
+        await expect(items.first()).toBeFocused();
+        const inMenu = await items.allTextContents();
+        expect([...inHeader, ...inMenu]).toEqual(['Electronics', 'Home', 'Clothing', ...names]);
+
+        await page.keyboard.press('ArrowDown');
+        await expect(items.nth(1)).toBeFocused();
+        for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+          await page.keyboard.press(key);
+          await expect(page.getByRole('menu').locator(':focus')).toHaveCount(1);
+        }
+        await page.keyboard.press('Escape');
+        await expect(items).toHaveCount(0);
+        await expect(more).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await expect(items.first()).toBeFocused();
+        await page.keyboard.press('Enter');
+        const slug = inMenu[0].toLowerCase().replace(/[^a-z]+/g, '-');
+        await expect(page).toHaveURL(new RegExp(`/collection/${slug}(\\?|$)`));
+        await expect(items).toHaveCount(0);
+      });
+    }
+
+    test('follows the width of the window', async ({page}) => {
+      await page.setViewportSize({width: 1024, height: 800});
+      await open(page, '/de');
+      const links = page.locator('header nav a:visible');
+      await expect(page.getByRole('button', {name: 'Mehr', exact: true})).toBeVisible();
+      const narrow = await links.count();
+      await page.setViewportSize({width: 1900, height: 800});
+      await expect.poll(() => links.count()).toBeGreaterThan(narrow);
+      await page.setViewportSize({width: 1024, height: 800});
+      await expect.poll(() => links.count()).toBe(narrow);
+    });
+  });
 });
 
 test('the price of a product is shown before a variant is chosen', async ({page}) => {

@@ -13,7 +13,7 @@ Fit the header from 1024 px up, and remove details which are wrong for many shop
 
 ## Invariants
 
-- From 1024 px up, all controls of the header are inside the window. A collection which has no room is left out, never cut off.
+- From 1024 px up, all controls of the header are inside the window. A collection which has no room is in a "More" menu at the end of the list, never cut off.
 - The product page shows a price before a variant is chosen.
 - No message states a shipping threshold or another amount of money.
 - `next dev` changes no committed file.

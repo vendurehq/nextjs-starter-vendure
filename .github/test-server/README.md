@@ -25,7 +25,7 @@ npx playwright install chromium
 SEVERAL_MARKETS=true REVALIDATION_SECRET=test npm test
 ```
 
-Build the storefront again when you change `SEVERAL_MARKETS`, and leave it out for one Market. `STOREFRONT_URL` and `VENDURE_SHOP_API_URL` set other addresses.
+Build the storefront again when you change `SEVERAL_MARKETS`, and leave `SEVERAL_MARKETS` out for one Market. `STOREFRONT_URL` and `VENDURE_SHOP_API_URL` set other addresses.
 
 ## Version of Vendure
 
