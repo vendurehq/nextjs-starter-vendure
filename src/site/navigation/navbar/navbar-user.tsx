@@ -29,7 +29,7 @@ export async function NavbarUser() {
         <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" />}>
                 <User className="h-5 w-5"/>
-                {t('greeting', {name: customer.firstName})}
+                <span className="max-w-32 truncate max-xl:sr-only">{t('greeting', {name: customer.firstName})}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
                 <DropdownMenuItem render={<Link href="/account/profile" />}>{t('profile')}</DropdownMenuItem>

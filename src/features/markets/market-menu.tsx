@@ -35,7 +35,7 @@ export function MarketMenu({markets, currentCode, className}: MarketMenuProps) {
                     <MapPin className="size-4" />
                     <span className="sr-only">{t('choose')}: </span>
                     {/* The header has little room between md and xl */}
-                    <span className="md:max-xl:sr-only">{current && label(current)}</span>
+                    <span className="max-w-48 truncate md:max-xl:sr-only">{current && label(current)}</span>
                     <span aria-hidden="true" className="hidden md:max-xl:inline">{current?.currencyCode}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-auto min-w-(--anchor-width)">

@@ -1,6 +1,7 @@
 # Agent guidance
 
 - Use conventional commit messages.
+- Next.js may differ from what you know. Read the guides in `node_modules/next/dist/docs/` before changing Next.js code.
 - Treat all human-authored storefront source as developer-owned and customizable.
 - Preserve downstream intent during upgrades unless it violates an explicit upstream invariant; surface irreconcilable tradeoffs.
 - Keep Next.js files under `src/app/` thin and place substantial behavior in the owning feature.

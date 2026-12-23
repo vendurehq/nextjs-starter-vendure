@@ -123,3 +123,11 @@ test('features use only owned or shared message namespaces', async () => {
     }
     assert.deepEqual(violations, []);
 });
+
+test('no message states an amount of money', async () => {
+    // The currency and the amounts depend on the server, for example the threshold for free shipping.
+    for (const file of await findMessageFiles(path.join(root, 'src'))) {
+        const messages = await readFile(path.join(root, file), 'utf8');
+        assert.doesNotMatch(messages, /[$€£]\s?\d|\d\s?[$€£]/, file);
+    }
+});

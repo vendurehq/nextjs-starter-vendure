@@ -195,6 +195,66 @@ async function revalidateMarkets(request) {
   expect(response.status()).toBe(200);
 }
 
+test.describe('header', () => {
+  // A long name and the longest region name are what fill the header
+  const signInWithLongName = async (page, baseURL) => {
+    const email = `long-${Date.now()}@example.com`;
+    await graphql(shopApi, `mutation { registerCustomerAccount(input: {emailAddress: "${email}", password: "test1234", firstName: "Maximiliane-Alexandra"}) { __typename } }`);
+    const login = await graphql(shopApi, `mutation { login(username: "${email}", password: "test1234") { __typename } }`);
+    await page.context().addCookies([{name: 'vendure-auth-token', value: login.headers.get('vendure-auth-token'), url: baseURL}]);
+  };
+
+  /** The controls of the header which reach outside the window or cover each other. */
+  const misplaced = page => page.locator('header').evaluate(header => {
+    const boxes = [...header.querySelectorAll('a, button, input')]
+      .filter(control => control.checkVisibility({visibilityProperty: true}))
+      .map(control => ({control, box: control.getBoundingClientRect()}))
+      // A collection without room is in a hidden second row of the navigation
+      .filter(({control, box}) => {
+        const list = control.closest('nav ul');
+        return box.width > 0 && (!list || box.bottom <= list.getBoundingClientRect().bottom);
+      });
+    const name = ({control}) => control.textContent.trim() || control.tagName;
+    const outside = boxes.filter(({box}) => box.left < 0 || box.right > document.documentElement.clientWidth).map(name);
+    const overlapping = boxes.flatMap((a, i) => boxes.slice(i + 1)
+      .filter(b => Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1)
+      .map(b => `${name(a)} / ${name(b)}`));
+    return [...outside, ...overlapping];
+  });
+
+  test('keeps its collections in place for the keyboard', async ({page}) => {
+    // Too narrow for all collections
+    await page.setViewportSize({width: 768, height: 800});
+    await open(page, '/en');
+    const items = page.locator('header nav ul > li');
+    // Longer names than the test server has, so that some collections wrap
+    await items.evaluateAll(elements => elements.forEach(element => element.style.minWidth = '150px'));
+    await expect.poll(() => items.evaluateAll(elements => elements.filter(element => element.inert).length)).toBeGreaterThan(0);
+    const hidden = await items.evaluateAll(elements => elements.filter(element => element.offsetTop > elements[0].offsetTop && !element.inert).length);
+    expect(hidden).toBe(0);
+    for (let i = 0; i < 8; i++) await page.keyboard.press('Tab');
+    expect(await page.locator('header nav ul').evaluate(list => list.scrollTop)).toBe(0);
+  });
+
+  for (const width of [1024, 1280]) {
+    test(`fits a window of ${width} px`, async ({page, baseURL}) => {
+      await page.setViewportSize({width, height: 800});
+      if (severalMarkets) await chooseMarketByCookie(page, uk, baseURL);
+      await open(page, '/en');
+      expect(await misplaced(page)).toEqual([]);
+      await signInWithLongName(page, baseURL);
+      await open(page, '/de');
+      await expect(page.locator('header')).toContainText('Maximiliane');
+      expect(await misplaced(page)).toEqual([]);
+    });
+  }
+});
+
+test('the price of a product is shown before a variant is chosen', async ({page}) => {
+  await open(page, '/en/product/t-shirt');
+  await expect(page.getByRole('heading', {level: 1}).locator('..')).toContainText(/From\s+€\d/);
+});
+
 test.describe('images of variants', () => {
   const mainImage = page => page.getByRole('img', {name: /^T-Shirt, image/});
   const thumbnails = page => page.getByRole('button', {name: /^Show image/});

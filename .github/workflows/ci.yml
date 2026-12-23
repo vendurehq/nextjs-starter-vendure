@@ -66,6 +66,8 @@ jobs:
           npm start > server.log 2>&1 &
           timeout 90 bash -c 'until grep -q "Test server ready" server.log; do sleep 1; done' || { cat server.log; exit 1; }
         working-directory: .github/test-server
+      - name: Check that the dev server changes no committed file
+        run: .github/test-server/check-dev-clean.sh
       - run: npm run build
       - name: Check the built storefront against the test server
         run: |
