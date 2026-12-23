@@ -130,6 +130,30 @@ async function signIn(page, {email, password}, path) {
   await expect(page).toHaveURL(new RegExp(`/en${path}`));
 }
 
+async function allowMarkets(selectMarkets) {
+  const login = await graphql(adminApi, 'mutation { login(username: "superadmin", password: "superadmin") { __typename } }');
+  const session = {Authorization: `Bearer ${login.headers.get('vendure-auth-token')}`};
+  const {data} = await graphql(shopApi, '{ activeScope { salesChannel { id } availableMarkets { id } } }');
+  const {salesChannel, availableMarkets: [defaultMarket]} = data.activeScope;
+  const ids = selectMarkets(defaultMarket).map(market => `"${market.id}"`);
+  await graphql(
+    adminApi,
+    `mutation { updateSalesChannel(input: {id: "${salesChannel.id}", defaultMarketId: "${defaultMarket.id}", allowedMarketIds: [${ids}]}) { __typename } }`,
+    session,
+  );
+}
+const allowOnlyDefaultMarket = () => allowMarkets(defaultMarket => [defaultMarket]);
+/** An empty list allows every Market. */
+const allowAllMarkets = () => allowMarkets(() => []);
+
+async function revalidateMarkets(request) {
+  const response = await request.post('/api/revalidate', {
+    headers: {Authorization: `Bearer ${process.env.REVALIDATION_SECRET}`},
+    data: {tags: ['markets']},
+  });
+  expect(response.status()).toBe(200);
+}
+
 test.describe('with one Market', () => {
   test.skip(severalMarkets);
 
@@ -446,23 +470,12 @@ test.describe('with several Markets', () => {
     await expectText(page, uk.price);
   });
 
-  // Last, because it changes the server for every visitor
+  // The last two change the server for every visitor
   test('falls back to the default Market if the chosen one is removed', async ({page, request}) => {
     await open(page, '/en');
     await switchTo(page, uk);
 
-    const login = await graphql(adminApi, 'mutation { login(username: "superadmin", password: "superadmin") { __typename } }');
-    const session = {Authorization: `Bearer ${login.headers.get('vendure-auth-token')}`};
-    const {data} = await graphql(shopApi, '{ activeScope { salesChannel { id } availableMarkets { id code } } }');
-    const {salesChannel, availableMarkets} = data.activeScope;
-    const defaultMarket = availableMarkets[0];
-    const allow = markets => graphql(
-      adminApi,
-      `mutation { updateSalesChannel(input: {id: "${salesChannel.id}", defaultMarketId: "${defaultMarket.id}", allowedMarketIds: [${markets.map(m => `"${m.id}"`)}]}) { __typename } }`,
-      session,
-    );
-
-    await allow([defaultMarket]);
+    await allowOnlyDefaultMarket();
     try {
       // The storefront still has the old list of Markets. No page of the Laptop in GBP is cached yet.
       await open(page, '/en/product/laptop');
@@ -472,20 +485,38 @@ test.describe('with several Markets', () => {
       await open(page, '/en/cart');
       await expectText(page, '€54.00');
     } finally {
-      // An empty list allows every Market
-      await allow([]);
+      await allowAllMarkets();
     }
 
-    const response = await request.post('/api/revalidate', {
-      headers: {Authorization: `Bearer ${process.env.REVALIDATION_SECRET}`},
-      data: {tags: ['markets']},
-    });
-    expect(response.status()).toBe(200);
+    await revalidateMarkets(request);
     // The price of the default Market is not kept under the code of the other one
     await expect(async () => {
       await open(page, '/en/product/laptop');
       await page.getByText('13 inch').click();
       await expectText(page, '£1,318.80');
     }).toPass({timeout: 30_000});
+  });
+
+  test('offers to move a cart of a removed Market if only one Market is left', async ({page, request, baseURL}) => {
+    const customer = await registerCustomer();
+    await customer.addToCart('headphones', 'uk');
+    await customer.openSession(page, baseURL);
+
+    await allowOnlyDefaultMarket();
+    try {
+      await revalidateMarkets(request);
+      await expect(async () => {
+        await open(page, '/en/cart');
+        await expect(picker(page)).toHaveCount(0, {timeout: 1000});
+      }).toPass({timeout: 30_000});
+      await expectText(page, uk.price);
+      await page.getByRole('button', {name: 'Use the prices of EU'}).click();
+      await expect(page.getByText('Your cart now has the prices')).toBeVisible();
+      await expectText(page, eu.price);
+      await expectNoText(page, 'Your cart has the prices of another region.');
+    } finally {
+      await allowAllMarkets();
+      await revalidateMarkets(request);
+    }
   });
 });

@@ -69,6 +69,11 @@ export async function getCurrentMarket(): Promise<Market | undefined> {
     return markets.find(market => market.code === chosenCode) ?? markets.find(market => market.isDefault);
 }
 
+/** The Market which the cart should be in: the one of the customer, or the only one if there is no choice. */
+export async function getMarketForCart(): Promise<Market | undefined> {
+    return (await getCurrentMarket()) ?? (await getMarkets())[0];
+}
+
 export async function getMarketCode(): Promise<string | undefined> {
     return (await getCurrentMarket())?.code;
 }

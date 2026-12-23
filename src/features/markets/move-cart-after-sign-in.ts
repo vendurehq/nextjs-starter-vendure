@@ -1,6 +1,6 @@
 import {cookies} from 'next/headers';
 import {getLocale} from 'next-intl/server';
-import {getCurrentMarket} from '@/platform/vendure/market';
+import {getMarketForCart, getMarkets} from '@/platform/vendure/market';
 import {CART_NOTICE_COOKIE} from './cart-notice-cookie';
 import {getMarketName} from './market-name';
 import {moveCart} from './move-cart';
@@ -11,13 +11,13 @@ import {moveCart} from './move-cart';
  */
 export async function moveCartAfterSignIn() {
     try {
-        const market = await getCurrentMarket();
+        const market = await getMarketForCart();
         if (!market) return;
 
         const {notices} = await moveCart(market.code);
         if (!notices.length) return;
 
-        const notice = {market: getMarketName(market, await getLocale()), notices};
+        const notice = {market: getMarketName(market, await getMarkets(), await getLocale()), notices};
         (await cookies()).set(CART_NOTICE_COOKIE, JSON.stringify(notice), {sameSite: 'lax', path: '/', maxAge: 60});
     } catch (error) {
         // The customer is signed in all the same

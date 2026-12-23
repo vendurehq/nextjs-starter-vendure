@@ -9,11 +9,12 @@ export async function MarketPicker({className}: {className?: string}) {
     if (!current) return null;
 
     const locale = await getRouteLocale();
-    const markets = (await getMarkets()).map(market => ({
+    const markets = await getMarkets();
+    const options = markets.map(market => ({
         code: market.code,
-        name: getMarketName(market, locale),
+        name: getMarketName(market, markets, locale),
         currencyCode: market.currencyCode,
     }));
 
-    return <MarketMenu markets={markets} currentCode={current.code} className={className} />;
+    return <MarketMenu markets={options} currentCode={current.code} className={className} />;
 }

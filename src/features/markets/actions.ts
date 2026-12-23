@@ -24,7 +24,8 @@ export async function switchMarket(marketCode: string, removeUnavailable = false
 
         const result = await moveCart(marketCode, removeUnavailable);
         const canChange = result.status === 'moved' || result.status === 'unchanged';
-        const marketChanged = canChange && marketCode !== (await getMarketCode());
+        // With one Market there is no choice to keep
+        const marketChanged = canChange && markets.length > 1 && marketCode !== (await getMarketCode());
         // Setting a cookie also clears the pages which the browser has cached
         if (marketChanged) await setMarketCode(marketCode);
         if (marketChanged || result.status === 'moved' || result.notices.length) {
