@@ -141,6 +141,10 @@ export const GetOrderDetailQuery = graphql(`
             }
             lines {
                 id
+                featuredAsset {
+                    id
+                    preview
+                }
                 productVariant {
                     id
                     name
@@ -149,10 +153,6 @@ export const GetOrderDetailQuery = graphql(`
                         id
                         name
                         slug
-                        featuredAsset {
-                            id
-                            preview
-                        }
                     }
                 }
                 unitPriceWithTax

@@ -64,6 +64,10 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
             }
             lines {
                 id
+                featuredAsset {
+                    id
+                    preview
+                }
                 productVariant {
                     id
                     name
@@ -72,10 +76,6 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
                         id
                         name
                         slug
-                        featuredAsset {
-                            id
-                            preview
-                        }
                     }
                 }
                 unitPriceWithTax

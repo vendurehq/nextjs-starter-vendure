@@ -51,35 +51,18 @@ interface ProductInfoProps {
             }>;
         }>;
     };
-    searchParams: { [key: string]: string | string[] | undefined };
+    /** The ID of the selected option of each group. */
+    selectedOptions: Record<string, string>;
+    onSelectedOptionsChange: (selectedOptions: Record<string, string>) => void;
 }
 
-export function ProductInfo({product, searchParams}: ProductInfoProps) {
+export function ProductInfo({product, selectedOptions, onSelectedOptionsChange}: ProductInfoProps) {
     const t = useTranslations('Product');
     const pathname = usePathname();
     const router = useRouter();
     const currentSearchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
     const [isAdded, setIsAdded] = useState(false);
-
-    // Initialize selected options from URL
-    const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
-        const initialOptions: Record<string, string> = {};
-
-        // Load from URL search params
-        product.optionGroups.forEach((group) => {
-            const paramValue = searchParams[group.code];
-            if (typeof paramValue === 'string') {
-                // Find the option by code
-                const option = group.options.find((opt) => opt.code === paramValue);
-                if (option) {
-                    initialOptions[group.id] = option.id;
-                }
-            }
-        });
-
-        return initialOptions;
-    });
 
     // Find the matching variant based on selected options
     const selectedVariant = useMemo(() => {
@@ -101,10 +84,7 @@ export function ProductInfo({product, searchParams}: ProductInfoProps) {
     }, [selectedOptions, product.variants, product.optionGroups]);
 
     const handleOptionChange = (groupId: string, optionId: string) => {
-        setSelectedOptions((prev) => ({
-            ...prev,
-            [groupId]: optionId,
-        }));
+        onSelectedOptionsChange({...selectedOptions, [groupId]: optionId});
 
         // Find the option group and option to get their codes
         const group = product.optionGroups.find((g) => g.id === groupId);

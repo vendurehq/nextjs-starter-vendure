@@ -16,6 +16,9 @@ type ActiveOrder = {
         unitPriceWithTax: number;
         linePriceWithTax: number;
         notPurchasableReason?: 'UNAVAILABLE' | 'PRICE_ON_REQUEST' | 'OUT_OF_STOCK' | null;
+        featuredAsset?: {
+            preview: string;
+        } | null;
         productVariant: {
             id: string;
             name: string;
@@ -23,9 +26,6 @@ type ActiveOrder = {
             product: {
                 name: string;
                 slug: string;
-                featuredAsset?: {
-                    preview: string;
-                } | null;
             };
         };
     }>;
@@ -49,88 +49,91 @@ export async function CartItems({activeOrder}: { activeOrder: ActiveOrder | null
 
     return (
         <div className="lg:col-span-2 divide-y divide-border">
-            {activeOrder.lines.map((line) => (
-                <div
-                    key={line.id}
-                    className="flex flex-col sm:flex-row gap-4 p-4 first:rounded-t-xl last:rounded-b-xl border-x first:border-t last:border-b bg-card transition-colors duration-200 hover:bg-muted/30"
-                >
-                    {line.productVariant.product.featuredAsset && (
-                        <Link
-                            href={`/product/${line.productVariant.product.slug}`}
-                            className="flex-shrink-0"
-                        >
-                            <Image
-                                src={line.productVariant.product.featuredAsset.preview}
-                                alt={line.productVariant.name}
-                                width={120}
-                                height={120}
-                                className="rounded-xl object-cover w-full sm:w-[120px] h-[120px]"
-                            />
-                        </Link>
-                    )}
-
-                    <div className="flex-grow min-w-0">
-                        <Link
-                            href={`/product/${line.productVariant.product.slug}`}
-                            className="font-semibold hover:underline block"
-                        >
-                            {line.productVariant.product.name}
-                        </Link>
-                        {line.productVariant.name !== line.productVariant.product.name && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                                {line.productVariant.name}
-                            </p>
-                        )}
-                        <p className="text-sm text-muted-foreground mt-1">
-                            {t('sku', {sku: line.productVariant.sku})}
-                        </p>
-                        {line.notPurchasableReason && (
-                            <p className="text-sm font-medium text-destructive mt-1">
-                                {t(`notPurchasable.${line.notPurchasableReason}`)}
-                            </p>
-                        )}
-                        <p className="text-sm text-muted-foreground mt-2 sm:hidden">
-                            <Price value={line.unitPriceWithTax} currencyCode={activeOrder.currencyCode}/> {t('each')}
-                        </p>
-
-                        <div className="flex items-center gap-3 mt-4">
-                            <QuantityForm lineId={line.id} quantity={line.quantity}/>
-
-                            <form
-                                action={async () => {
-                                    'use server';
-                                    await removeFromCart(line.id);
-                                }}
+            {activeOrder.lines.map((line) => {
+                const image = line.featuredAsset;
+                return (
+                    <div
+                        key={line.id}
+                        className="flex flex-col sm:flex-row gap-4 p-4 first:rounded-t-xl last:rounded-b-xl border-x first:border-t last:border-b bg-card transition-colors duration-200 hover:bg-muted/30"
+                    >
+                        {image && (
+                            <Link
+                                href={`/product/${line.productVariant.product.slug}`}
+                                className="flex-shrink-0"
                             >
-                                <Button
-                                    type="submit"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-9 w-9 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10 transition-colors duration-200"
-                                >
-                                    <X className="h-5 w-5"/>
-                                </Button>
-                            </form>
+                                <Image
+                                    src={image.preview}
+                                    alt={line.productVariant.name}
+                                    width={120}
+                                    height={120}
+                                    className="rounded-xl object-cover w-full sm:w-[120px] h-[120px]"
+                                />
+                            </Link>
+                        )}
 
-                            <div className="sm:hidden ml-auto">
-                                <p className="font-semibold text-lg">
-                                    <Price value={line.linePriceWithTax}
-                                           currencyCode={activeOrder.currencyCode}/>
+                        <div className="flex-grow min-w-0">
+                            <Link
+                                href={`/product/${line.productVariant.product.slug}`}
+                                className="font-semibold hover:underline block"
+                            >
+                                {line.productVariant.product.name}
+                            </Link>
+                            {line.productVariant.name !== line.productVariant.product.name && (
+                                <p className="text-sm text-muted-foreground mt-1">
+                                    {line.productVariant.name}
                                 </p>
+                            )}
+                            <p className="text-sm text-muted-foreground mt-1">
+                                {t('sku', {sku: line.productVariant.sku})}
+                            </p>
+                            {line.notPurchasableReason && (
+                                <p className="text-sm font-medium text-destructive mt-1">
+                                    {t(`notPurchasable.${line.notPurchasableReason}`)}
+                                </p>
+                            )}
+                            <p className="text-sm text-muted-foreground mt-2 sm:hidden">
+                                <Price value={line.unitPriceWithTax} currencyCode={activeOrder.currencyCode}/> {t('each')}
+                            </p>
+
+                            <div className="flex items-center gap-3 mt-4">
+                                <QuantityForm lineId={line.id} quantity={line.quantity}/>
+
+                                <form
+                                    action={async () => {
+                                        'use server';
+                                        await removeFromCart(line.id);
+                                    }}
+                                >
+                                    <Button
+                                        type="submit"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-9 w-9 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10 transition-colors duration-200"
+                                    >
+                                        <X className="h-5 w-5"/>
+                                    </Button>
+                                </form>
+
+                                <div className="sm:hidden ml-auto">
+                                    <p className="font-semibold text-lg">
+                                        <Price value={line.linePriceWithTax}
+                                               currencyCode={activeOrder.currencyCode}/>
+                                    </p>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div className="hidden sm:block text-right flex-shrink-0">
-                        <p className="font-semibold text-lg">
-                            <Price value={line.linePriceWithTax} currencyCode={activeOrder.currencyCode}/>
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                            <Price value={line.unitPriceWithTax} currencyCode={activeOrder.currencyCode}/> {t('each')}
-                        </p>
+                        <div className="hidden sm:block text-right flex-shrink-0">
+                            <p className="font-semibold text-lg">
+                                <Price value={line.linePriceWithTax} currencyCode={activeOrder.currencyCode}/>
+                            </p>
+                            <p className="text-sm text-muted-foreground mt-1">
+                                <Price value={line.unitPriceWithTax} currencyCode={activeOrder.currencyCode}/> {t('each')}
+                            </p>
+                        </div>
                     </div>
-                </div>
-            ))}
+                );
+            })}
         </div>
     );
 }
