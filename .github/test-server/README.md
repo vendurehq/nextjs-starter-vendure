@@ -1,6 +1,6 @@
 # Test server
 
-An in-memory Vendure 4 server with four products, two collections, a shipping method and a payment method. CI builds the storefront against it. To use it locally:
+An in-memory Vendure 4 server with five products, three collections, a shipping method and a payment method. CI builds the storefront against it. To use it locally:
 
 ```bash
 cd .github/test-server

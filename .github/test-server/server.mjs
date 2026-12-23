@@ -41,7 +41,7 @@ const initialData = {
   taxRates: [],
   shippingMethods: [],
   paymentMethods: [],
-  collections: [collection('Electronics'), collection('Home')],
+  collections: [collection('Electronics'), collection('Home'), collection('Clothing')],
 };
 
 const passwordResetTokens = new Map();
@@ -148,11 +148,12 @@ async function isSearchReady() {
         all: search(input: {groupByProduct: true}) { totalItems }
         electronics: search(input: {groupByProduct: true, collectionSlug: "electronics"}) { totalItems }
         home: search(input: {groupByProduct: true, collectionSlug: "home"}) { totalItems }
+        clothing: search(input: {groupByProduct: true, collectionSlug: "clothing"}) { totalItems }
       }`,
     }),
   });
-  const {all, electronics, home} = (await response.json()).data;
-  return all.totalItems === 4 && electronics.totalItems === 2 && home.totalItems === 1;
+  const {all, electronics, home, clothing} = (await response.json()).data;
+  return all.totalItems === 5 && electronics.totalItems === 2 && home.totalItems === 1 && clothing.totalItems === 2;
 }
 
 /**
@@ -183,6 +184,7 @@ async function setPrices() {
     TBS: {EUR: 2400, GBP: 2000},
     TBM: {EUR: 2400, GBP: 2000},
     TGM: {EUR: 2400, GBP: 2000},
+    P1: {EUR: 3600, GBP: 3000},
   };
   const currencies = severalMarkets ? ['EUR', 'GBP'] : ['EUR'];
   const variantService = app.get(ProductVariantService);

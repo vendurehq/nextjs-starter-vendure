@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {getGalleryImages, getSelectedImageId, getVariantImage} from '../../src/features/products/product-images.ts';
+import {getGalleryImages, getSelectedImageId} from '../../src/features/products/product-images.ts';
 
 const image = id => ({id, preview: `${id}.png`});
 const variant = (options, featuredAsset, assets = []) => ({options: options.map(id => ({id})), featuredAsset, assets});
@@ -35,11 +35,4 @@ test('the selected options have an image if all their variants share it', () => 
 
 test('the only variant of a product is always selected', () => {
     assert.equal(getSelectedImageId([variant([], image('lamp'))], []), 'lamp');
-});
-
-test('a variant without an image has the one of its product', () => {
-    const product = {featuredAsset: image('both')};
-    assert.equal(getVariantImage({featuredAsset: image('red'), product}).id, 'red');
-    assert.equal(getVariantImage({featuredAsset: null, product}).id, 'both');
-    assert.equal(getVariantImage({featuredAsset: null, product: {featuredAsset: null}}), null);
 });

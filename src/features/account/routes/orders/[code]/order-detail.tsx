@@ -14,7 +14,6 @@ import {formatDate} from '@/platform/i18n/format';
 import {useLocale, useTranslations} from 'next-intl';
 import type {ResultOf} from '@/platform/vendure/graphql';
 import type {GetOrderDetailQuery} from '@/features/account/graphql';
-import {getVariantImage} from '@/features/products/product-images';
 
 type OrderByCode = NonNullable<ResultOf<typeof GetOrderDetailQuery>['orderByCode']>;
 type OrderLineItem = OrderByCode['lines'][number];
@@ -63,7 +62,7 @@ export function OrderDetail({orderPromise}: OrderDetailProps) {
                         <CardContent>
                             <div className="space-y-4">
                                 {order.lines.map((line: OrderLineItem) => {
-                                    const image = getVariantImage(line.productVariant);
+                                    const image = line.featuredAsset;
                                     return (
                                         <div key={line.id} className="flex gap-4">
                                             <div className="relative h-20 w-20 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">

@@ -10,7 +10,6 @@ import {getRouteLocale} from '@/platform/i18n/server';
 import {getTranslations} from 'next-intl/server';
 import {query} from '@/platform/vendure/api';
 import {graphql} from '@/platform/vendure/graphql';
-import {getVariantImage} from '@/features/products/product-images';
 
 const GetOrderByCodeQuery = graphql(`
     query GetOrderByCode($code: String!) {
@@ -22,21 +21,17 @@ const GetOrderByCodeQuery = graphql(`
             currencyCode
             lines {
                 id
+                featuredAsset {
+                    id
+                    preview
+                }
                 productVariant {
                     id
                     name
-                    featuredAsset {
-                        id
-                        preview
-                    }
                     product {
                         id
                         name
                         slug
-                        featuredAsset {
-                            id
-                            preview
-                        }
                     }
                 }
                 quantity
@@ -96,7 +91,7 @@ export async function OrderConfirmation({paramsPromise}: OrderConfirmationProps)
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {order.lines.map((line) => {
-                            const image = getVariantImage(line.productVariant);
+                            const image = line.featuredAsset;
                             return (
                                 <div key={line.id} className="flex gap-4 items-center">
                                     {image && (

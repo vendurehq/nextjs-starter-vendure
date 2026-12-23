@@ -37,11 +37,3 @@ export function getSelectedImageId(
     const imageId = matches[0]?.featuredAsset?.id;
     return matches.every(({featuredAsset}) => featuredAsset?.id === imageId) ? imageId : undefined;
 }
-
-/** The image of a variant in the cart or an order. A variant without one has the image of its product. */
-export function getVariantImage<TImage>(variant: {
-    featuredAsset?: TImage | null;
-    product: {featuredAsset?: TImage | null};
-}): TImage | null {
-    return variant.featuredAsset ?? variant.product.featuredAsset ?? null;
-}

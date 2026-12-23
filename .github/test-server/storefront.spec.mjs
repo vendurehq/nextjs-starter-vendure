@@ -241,6 +241,14 @@ test.describe('images of variants', () => {
     await expectImage(page, 'blue');
   });
 
+  test('another product starts with its own image', async ({page}) => {
+    await open(page, '/en/product/t-shirt');
+    await page.getByRole('button', {name: 'Show image 4'}).click();
+    await page.locator('a[href$="/product/polo-shirt"]').first().click();
+    await expect(page.getByRole('heading', {level: 1})).toHaveText('Polo Shirt');
+    await expect(page.getByRole('img', {name: 'Polo Shirt, image 1'})).toBeVisible();
+  });
+
   test.describe('on a phone', () => {
     test.use({viewport: {width: 360, height: 740}, hasTouch: true, isMobile: true});
 

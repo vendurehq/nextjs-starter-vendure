@@ -6,7 +6,6 @@ import {Price} from '@/features/pricing/price';
 import {removeFromCart} from './actions';
 import {QuantityForm} from './quantity-form';
 import {getTranslations} from 'next-intl/server';
-import {getVariantImage} from '@/features/products/product-images';
 
 type ActiveOrder = {
     id: string;
@@ -17,19 +16,16 @@ type ActiveOrder = {
         unitPriceWithTax: number;
         linePriceWithTax: number;
         notPurchasableReason?: 'UNAVAILABLE' | 'PRICE_ON_REQUEST' | 'OUT_OF_STOCK' | null;
+        featuredAsset?: {
+            preview: string;
+        } | null;
         productVariant: {
             id: string;
             name: string;
             sku: string;
-            featuredAsset?: {
-                preview: string;
-            } | null;
             product: {
                 name: string;
                 slug: string;
-                featuredAsset?: {
-                    preview: string;
-                } | null;
             };
         };
     }>;
@@ -54,7 +50,7 @@ export async function CartItems({activeOrder}: { activeOrder: ActiveOrder | null
     return (
         <div className="lg:col-span-2 divide-y divide-border">
             {activeOrder.lines.map((line) => {
-                const image = getVariantImage(line.productVariant);
+                const image = line.featuredAsset;
                 return (
                     <div
                         key={line.id}

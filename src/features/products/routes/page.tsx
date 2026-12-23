@@ -143,7 +143,7 @@ export default async function ProductDetailPage({
                     </BreadcrumbList>
                 </Breadcrumb>
 
-                <ProductDetail product={productForDisplay} searchParams={searchParamsResolved} />
+                <ProductDetail key={product.id} product={productForDisplay} searchParams={searchParamsResolved} />
             </div>
 
             {/* Shipping & Trust Badges */}
