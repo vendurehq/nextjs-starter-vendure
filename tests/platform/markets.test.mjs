@@ -14,8 +14,6 @@ const marketIndependent = [
     'SitemapEntriesQuery',
     'RegisterCustomerAccountMutation',
     'RequestPasswordResetMutation',
-    'ResetPasswordMutation',
-    'VerifyCustomerAccountMutation',
     'UpdateCustomerEmailAddressMutation',
     'GetActiveCustomerQuery',
     'LogoutMutation',

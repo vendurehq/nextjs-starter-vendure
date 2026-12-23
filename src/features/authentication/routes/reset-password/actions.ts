@@ -24,7 +24,7 @@ export async function resetPasswordAction(prevState: { error?: string } | undefi
     const result = await mutate(ResetPasswordMutation, {
         token,
         password,
-    });
+    }, {useAuthToken: true});
 
     const resetResult = result.data.resetPassword;
 

@@ -55,6 +55,11 @@ export async function getMarkets(): Promise<Market[]> {
     return markets;
 }
 
+/** The Market the customer has chosen on this device. The server may no longer have it. */
+export async function getChosenMarketCode(): Promise<string | undefined> {
+    return (await cookies()).get(MARKET_COOKIE)?.value;
+}
+
 /**
  * The Market the customer has chosen, or the default one if there is no choice or the server no longer has it.
  * Undefined if there is no choice to make. The cookie is not read then, so pages stay static.
@@ -65,7 +70,7 @@ export async function getCurrentMarket(): Promise<Market | undefined> {
     const markets = await getMarkets();
     if (markets.length < 2) return undefined;
 
-    const chosenCode = (await cookies()).get(MARKET_COOKIE)?.value;
+    const chosenCode = await getChosenMarketCode();
     return markets.find(market => market.code === chosenCode) ?? markets.find(market => market.isDefault);
 }
 

@@ -16,7 +16,7 @@ export async function verifyAccountAction(token: string, password?: string) {
         const result = await mutate(VerifyCustomerAccountMutation, {
             token,
             password: password || undefined,
-        });
+        }, {useAuthToken: true});
 
         const verifyResult = result.data.verifyCustomerAccount;
 

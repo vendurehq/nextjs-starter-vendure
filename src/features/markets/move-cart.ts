@@ -18,6 +18,12 @@ export interface MoveCartResult {
     message?: string;
 }
 
+/** The Market of the cart. Undefined without a cart. */
+export async function getCartMarketCode(): Promise<string | undefined> {
+    if (!(await getAuthToken())) return undefined;
+    return (await query(GetCartToMoveQuery, undefined, {useAuthToken: true})).data.activeOrder?.market?.code;
+}
+
 /**
  * Moves the cart to a Market, with the prices of that Market.
  *

@@ -2,8 +2,9 @@
 
 import {updateTag} from 'next/cache';
 import {getTranslations} from 'next-intl/server';
-import {fetchMarkets, getMarketCode, getMarkets, setMarketCode} from '@/platform/vendure/market';
+import {getChosenMarketCode, getMarketCode, setMarketCode} from '@/platform/vendure/market';
 import {moveCart, type MoveCartResult} from './move-cart';
+import {refreshMarkets} from './refresh-markets';
 
 export interface SwitchMarketResult extends MoveCartResult {
     marketChanged: boolean;
@@ -15,9 +16,7 @@ export interface SwitchMarketResult extends MoveCartResult {
 export async function switchMarket(marketCode: string, removeUnavailable = false): Promise<SwitchMarketResult> {
     const t = await getTranslations('Markets');
     try {
-        const markets = await fetchMarkets();
-        // The next page must not read an old list, which may not have the chosen Market
-        if (JSON.stringify(markets) !== JSON.stringify(await getMarkets())) updateTag('markets');
+        const markets = await refreshMarkets();
         if (!markets.some(market => market.code === marketCode)) {
             return {status: 'refused', notices: [], message: t('notAvailable'), marketChanged: false};
         }
@@ -25,9 +24,11 @@ export async function switchMarket(marketCode: string, removeUnavailable = false
         const result = await moveCart(marketCode, removeUnavailable);
         const canChange = result.status === 'moved' || result.status === 'unchanged';
         // With one Market there is no choice to keep
-        const marketChanged = canChange && markets.length > 1 && marketCode !== (await getMarketCode());
-        // Setting a cookie also clears the pages which the browser has cached
-        if (marketChanged) await setMarketCode(marketCode);
+        const canChoose = canChange && markets.length > 1;
+        const marketChanged = canChoose && marketCode !== (await getMarketCode());
+        // The default Market is a choice too: sign-in then does not take over the Market of the cart.
+        // Setting a cookie also clears the pages which the browser has cached.
+        if (canChoose && marketCode !== (await getChosenMarketCode())) await setMarketCode(marketCode);
         if (marketChanged || result.status === 'moved' || result.notices.length) {
             updateTag('cart');
             updateTag('active-order');

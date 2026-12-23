@@ -17,6 +17,7 @@ import {
   ProductVariantService,
   RequestContextService,
   SearchService,
+  UserService,
   seedMarketRegion,
   seedSharedBaseData,
 } from '@vendure/core';
@@ -68,6 +69,7 @@ const app = await populate(
         // In place of the email with the link
         middleware: [
           {route: 'password-reset-token', handler: (req, res) => res.send(passwordResetTokens.get(req.query.email) ?? '')},
+          {route: 'verification-token', handler: async (req, res) => res.send(await createVerificationToken(req.query.email))},
         ],
       },
       authOptions: {
@@ -104,6 +106,14 @@ while (!(await isSearchReady())) {
   await new Promise(resolve => setTimeout(resolve, 500));
 }
 console.log(`Test server ready on ${shopApi}`);
+
+/** A customer needs no verification to sign in here, so there is a token only on request. */
+async function createVerificationToken(email) {
+  const ctx = await app.get(RequestContextService).create({apiType: 'admin'});
+  const userService = app.get(UserService);
+  const user = await userService.setVerificationToken(ctx, await userService.getUserByEmailAddress(ctx, email, 'customer'));
+  return user.getNativeAuthenticationMethod().verificationToken;
+}
 
 async function isSearchReady() {
   const response = await fetch(shopApi, {

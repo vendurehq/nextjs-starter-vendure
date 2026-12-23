@@ -90,11 +90,11 @@ The environment template also documents optional SalesChannel, metadata, authent
 
 A customer can choose between the Markets of your server. The picker appears when there are at least two. It lists the allowed Markets of the SalesChannel, or every Market if the SalesChannel allows all.
 
-A cart belongs to one Market. When the customer chooses another Market or signs in, the storefront moves the cart to the Market of the customer and says what changed. A cart that cannot move keeps its Market, prices and countries: the cart and the checkout say so, and offer to move it.
+A cart belongs to one Market. When the customer chooses another Market, the storefront moves the cart there and says what changed. After sign-in the cart may be in another Market than the storefront: it moves to the Market which the customer has chosen on this device. Without a choice, the storefront takes over the Market of the cart. A cart that cannot move keeps its Market, prices and countries: the cart and the checkout say so, and offer to move it.
 
 The Shop API gives a Market no name. The storefront uses the name of its country, or its code if it has several countries or shares its only country with another Market. To use your own names, change `src/features/markets/market-name.ts`.
 
-After you change the Markets, send the cache tag `markets` to `/api/revalidate`, or the storefront may use the old list for up to a day.
+After you change the Markets, send the cache tag `markets` to `/api/revalidate`, or the storefront may use the old list for up to a day. With its default file cache, a Next.js server forgets this when it restarts: send the tag again, or build the storefront again.
 
 ## GraphQL Schema
 

@@ -10,7 +10,7 @@ PORT=3000 npm start
 
 It has one Market, `eu`, which sells in EUR to Austria and Germany. With `SEVERAL_MARKETS=true` it has two more: `uk` sells in GBP to the United Kingdom, `fr` sells in EUR to France. The Desk Lamp has no price in `fr`, so a cart with it cannot move there.
 
-`GET /password-reset-token?email=` returns the token that the email would contain. A cart line of three items cannot be removed, which tests a refusal of the server.
+`GET /password-reset-token?email=` and `GET /verification-token?email=` return the tokens that the emails would contain. A cart line of three items cannot be removed, which tests a refusal of the server.
 
 It prints `Test server ready` when it can be used, and loses all data when it stops. The administrator is `superadmin` with the password `superadmin`.
 
