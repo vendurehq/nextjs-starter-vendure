@@ -6,6 +6,7 @@ areas:
   - checkout
   - orders
   - products
+  - tooling
 ---
 
 ## Intent
