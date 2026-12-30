@@ -119,7 +119,7 @@ export function OrderDetail({orderPromise}: OrderDetailProps) {
                                     <div key={idx} className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{discount.description}</span>
                                         <span className="text-green-600">
-                                            -<Price value={discount.amountWithTax} currencyCode={order.currencyCode}/>
+                                            <Price value={discount.amountWithTax} currencyCode={order.currencyCode}/>
                                         </span>
                                     </div>
                                 ))}
